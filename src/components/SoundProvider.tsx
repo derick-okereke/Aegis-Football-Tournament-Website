@@ -49,18 +49,31 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     const isMuted = stored === 'true';
     setMuted(isMuted);
     Howler.mute(isMuted);
+
+    // Global click listener to unlock AudioContext on first user interaction
+    const unlockAudio = () => {
+      if (Howler.ctx && Howler.ctx.state === 'suspended') {
+        Howler.ctx.resume();
+      }
+    };
+    window.addEventListener('click', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
   }, []);
 
   // Preload SFX sounds
   useEffect(() => {
     sfxRef.current = {
       'major-button': new Howl({
-        src: ['/sounds/major buttons chime.wav'],
+        src: ['/sounds/major-buttons-chime.wav'],
         preload: true,
         volume: 0.7,
       }),
       'player-select-submit': new Howl({
-        src: ['/sounds/Players select submit chime.wav'],
+        src: ['/sounds/players-select-submit-chime.wav'],
         preload: true,
         volume: 0.75,
       }),
@@ -81,13 +94,20 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const playSound = useCallback((name: SoundName) => {
+    if (Howler.ctx && Howler.ctx.state === 'suspended') {
+      Howler.ctx.resume();
+    }
     const howl = sfxRef.current[name];
     if (howl) howl.play();
   }, []);
 
   const playMusic = useCallback((track: MusicTrack) => {
-    // Already playing this track — don't restart
-    if (currentTrackRef.current === track && musicRef.current?.playing()) return;
+    if (Howler.ctx && Howler.ctx.state === 'suspended') {
+      Howler.ctx.resume();
+    }
+
+    // Already playing or loading this track — don't restart
+    if (currentTrackRef.current === track) return;
 
     // Fade out existing music
     if (musicRef.current) {
@@ -97,9 +117,9 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     }
 
     const srcMap: Record<MusicTrack, string> = {
-      home: '/sounds/Homepage music.mp3',
-      bracket: '/sounds/brackets and cards page.mp3',
-      champion: '/sounds/champion music.mp3',
+      home: '/sounds/homepage-music.mp3',
+      bracket: '/sounds/brackets-and-cards-page.mp3',
+      champion: '/sounds/champion-music.mp3',
     };
 
     const isLoop = track !== 'champion';
@@ -109,7 +129,11 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       loop: isLoop,
       volume: 0,
       autoplay: true,
-      html5: true, // Stream large files instead of loading fully
+      onplayerror: () => {
+        howl.once('unlock', () => {
+          howl.play();
+        });
+      },
     });
 
     howl.fade(0, track === 'champion' ? 0.85 : 0.35, 1200);
