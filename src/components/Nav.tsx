@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
+import MuteToggle from './MuteToggle';
 
 const links = [
   { href: '/', label: 'Home' },
@@ -44,20 +45,23 @@ export default function Nav() {
         </Link>
 
         {/* Nav Links (No underlines) */}
-        <div className="flex items-center gap-1">
-          {links.map((link) => {
-            const isActive = pathname === link.href;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="relative px-4 py-2 text-sm font-medium tracking-wide transition-colors duration-200"
-                style={{ color: isActive ? 'var(--color-aegis-gold)' : '#9090B0' }}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+        <div className="flex items-center gap-3">
+          <MuteToggle />
+          <div className="flex items-center gap-1">
+            {links.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="relative px-4 py-2 text-sm font-medium tracking-wide transition-colors duration-200"
+                  style={{ color: isActive ? 'var(--color-aegis-gold)' : '#9090B0' }}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
     </motion.nav>

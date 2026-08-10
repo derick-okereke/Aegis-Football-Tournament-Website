@@ -26,8 +26,9 @@ function assignGroups(selectedPlayers: Player[]): Player[] {
  */
 export function createStateFromSelection(selectedIds: string[]): TournamentState {
   const selectedPlayers = PLAYERS.filter((p) => selectedIds.includes(p.id));
-  // Preserve original PLAYERS order, then assign groups dynamically
-  const playersWithGroups = assignGroups(selectedPlayers);
+  // Shuffle players randomly before assigning groups — fresh draw every tournament
+  const shuffled = [...selectedPlayers].sort(() => Math.random() - 0.5);
+  const playersWithGroups = assignGroups(shuffled);
 
   return {
     config: { selectedPlayerIds: selectedIds },

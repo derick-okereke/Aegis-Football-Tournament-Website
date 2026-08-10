@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { PLAYERS } from '@/lib/players';
+import { useSound } from '@/components/SoundProvider';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
@@ -19,6 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function HomePage() {
   const router = useRouter();
+  const { playSound } = useSound();
   const scrollRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
@@ -205,7 +207,7 @@ export default function HomePage() {
                 transition={{ delay: 0.4, type: 'spring', stiffness: 200 }}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.97 }}
-                onClick={() => router.push('/bracket')}
+                onClick={() => { playSound('major-button'); router.push('/bracket'); }}
                 className="relative px-12 py-4 rounded-xl font-bold tracking-widest text-sm font-orbitron"
                 style={{
                   background: 'linear-gradient(135deg, #C9A227, #FFD060, #B8860B)',

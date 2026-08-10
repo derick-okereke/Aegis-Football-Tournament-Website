@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, LayoutGroup } from 'framer-motion';
 import { useTournament } from '@/hooks/useTournament';
+import { useSound } from '@/components/SoundProvider';
 import GroupTable from '@/components/bracket/GroupTable';
 import KnockoutTree from '@/components/bracket/KnockoutTree';
 import PlayerSelectScreen from '@/components/bracket/PlayerSelectScreen';
@@ -20,12 +21,14 @@ export default function BracketPage() {
     updateKnockoutMatch,
     reset,
   } = useTournament();
+  const { playSound } = useSound();
 
   const handleGroupScore = useCallback(
     (matchId: string, scoreA: number, scoreB: number) => {
+      playSound('major-button');
       updateGroupMatch(matchId, scoreA, scoreB);
     },
-    [updateGroupMatch]
+    [updateGroupMatch, playSound]
   );
 
   const handleKnockoutScore = useCallback(
@@ -49,6 +52,7 @@ export default function BracketPage() {
         else if (scoreB > scoreA) winnerId = match.slotB.playerId;
       }
 
+      playSound('major-button');
       updateKnockoutMatch(matchId, {
         scoreA,
         scoreB,
@@ -62,7 +66,7 @@ export default function BracketPage() {
         setTimeout(() => router.push('/champion'), 600);
       }
     },
-    [derived.resolvedKnockout, updateKnockoutMatch, router]
+    [derived.resolvedKnockout, updateKnockoutMatch, router, playSound]
   );
 
   if (!hydrated) {

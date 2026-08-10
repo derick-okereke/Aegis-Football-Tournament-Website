@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PLAYERS } from '@/lib/players';
+import { useSound } from '@/components/SoundProvider';
 
 interface PlayerSelectScreenProps {
   onConfirm: (selectedIds: string[]) => void;
@@ -10,6 +11,7 @@ interface PlayerSelectScreenProps {
 
 export default function PlayerSelectScreen({ onConfirm }: PlayerSelectScreenProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set(PLAYERS.map((p) => p.id)));
+  const { playSound } = useSound();
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -270,7 +272,7 @@ export default function PlayerSelectScreen({ onConfirm }: PlayerSelectScreenProp
         <motion.button
           whileHover={canDeploy ? { scale: 1.03 } : {}}
           whileTap={canDeploy ? { scale: 0.97 } : {}}
-          onClick={() => canDeploy && onConfirm(Array.from(selected))}
+          onClick={() => { if (canDeploy) { playSound('player-select-submit'); onConfirm(Array.from(selected)); } }}
           disabled={!canDeploy}
           className="px-12 py-4 rounded-xl font-black tracking-widest text-sm transition-all"
           style={{
