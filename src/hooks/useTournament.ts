@@ -43,7 +43,7 @@ export function useTournament() {
   }, []);
 
   const updateGroupMatch = useCallback(
-    (matchId: string, scoreA: number, scoreB: number) => {
+    (matchId: string, scoreA: number | null, scoreB: number | null) => {
       setState((prev) => ({
         ...prev,
         groupMatches: prev.groupMatches.map((m) =>
@@ -53,6 +53,10 @@ export function useTournament() {
     },
     []
   );
+
+  const resetGroupMatch = useCallback((matchId: string) => {
+    updateGroupMatch(matchId, null, null);
+  }, [updateGroupMatch]);
 
   const updateKnockoutMatch = useCallback(
     (
@@ -79,6 +83,17 @@ export function useTournament() {
     []
   );
 
+  const resetKnockoutMatch = useCallback((matchId: string) => {
+    updateKnockoutMatch(matchId, {
+      scoreA: null,
+      scoreB: null,
+      winnerId: null,
+      wentToPenalties: false,
+      penaltyScoreA: null,
+      penaltyScoreB: null,
+    });
+  }, [updateKnockoutMatch]);
+
   const reset = useCallback(() => {
     setState(resetState());
   }, []);
@@ -90,7 +105,9 @@ export function useTournament() {
     isConfigured,
     configureTournament,
     updateGroupMatch,
+    resetGroupMatch,
     updateKnockoutMatch,
+    resetKnockoutMatch,
     reset,
   };
 }

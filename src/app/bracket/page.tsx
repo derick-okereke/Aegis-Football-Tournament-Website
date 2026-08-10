@@ -18,7 +18,9 @@ export default function BracketPage() {
     isConfigured,
     configureTournament,
     updateGroupMatch,
+    resetGroupMatch,
     updateKnockoutMatch,
+    resetKnockoutMatch,
     reset,
   } = useTournament();
   const { playSound } = useSound();
@@ -141,6 +143,7 @@ export default function BracketPage() {
                     matches={sanctumMatches}
                     seedMap={derived.seedMap}
                     onScoreSubmit={handleGroupScore}
+                    onResetScore={resetGroupMatch}
                   />
                 )}
                 {apexMatches.length > 0 && (
@@ -151,6 +154,7 @@ export default function BracketPage() {
                     matches={apexMatches}
                     seedMap={derived.seedMap}
                     onScoreSubmit={handleGroupScore}
+                    onResetScore={resetGroupMatch}
                   />
                 )}
               </div>
@@ -180,6 +184,7 @@ export default function BracketPage() {
             <KnockoutTree
               matches={derived.resolvedKnockout}
               onScoreSubmit={handleKnockoutScore}
+              onResetScore={resetKnockoutMatch}
             />
           </section>
         </LayoutGroup>

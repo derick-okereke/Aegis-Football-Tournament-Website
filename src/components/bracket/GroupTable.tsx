@@ -13,6 +13,7 @@ interface GroupTableProps {
   matches: GroupMatch[];
   seedMap: Record<number, string> | null;
   onScoreSubmit: (matchId: string, scoreA: number, scoreB: number) => void;
+  onResetScore?: (matchId: string) => void;
 }
 
 export default function GroupTable({
@@ -22,6 +23,7 @@ export default function GroupTable({
   matches,
   seedMap,
   onScoreSubmit,
+  onResetScore,
 }: GroupTableProps) {
   const reverseSeedMap = seedMap
     ? Object.fromEntries(Object.entries(seedMap).map(([k, v]) => [v, parseInt(k)]))
@@ -170,9 +172,9 @@ export default function GroupTable({
                   </span>
                   <PlayerBadge playerId={match.playerBId} size={24} />
                   <button
-                    onClick={() => onScoreSubmit(match.id, match.scoreA!, match.scoreB!)}
-                    className="ml-1 text-xs px-2 py-0.5 rounded"
-                    style={{ color: '#4A4A6A', background: 'rgba(74,74,106,0.2)' }}
+                    onClick={() => onResetScore?.(match.id)}
+                    className="ml-2 text-xs px-2 py-1 rounded font-semibold transition-colors"
+                    style={{ color: 'var(--color-aegis-gold)', background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.25)' }}
                     title="Edit score"
                   >
                     Edit

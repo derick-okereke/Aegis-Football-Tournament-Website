@@ -14,9 +14,10 @@ interface MatchCardProps {
     scoreB: number,
     penalties?: { went: boolean; scoreA: number; scoreB: number }
   ) => void;
+  onReset?: (matchId: string) => void;
 }
 
-export default function MatchCard({ match, onScoreSubmit }: MatchCardProps) {
+export default function MatchCard({ match, onScoreSubmit, onReset }: MatchCardProps) {
   const pA = match.slotA.playerId ? getPlayer(match.slotA.playerId) : null;
   const pB = match.slotB.playerId ? getPlayer(match.slotB.playerId) : null;
   const isPlayable = !!pA && !!pB && match.winnerId === null;
@@ -37,8 +38,18 @@ export default function MatchCard({ match, onScoreSubmit }: MatchCardProps) {
       }}
     >
       {/* Match label */}
-      <div className="px-3 py-2 text-xs font-bold tracking-widest" style={{ color: '#4A4A6A', fontFamily: 'var(--font-rajdhani), sans-serif', letterSpacing: '0.12em', borderBottom: '1px solid rgba(30,30,53,0.6)' }}>
-        {match.label.toUpperCase()}
+      <div className="px-3 py-2 text-xs font-bold tracking-widest flex items-center justify-between" style={{ color: '#4A4A6A', fontFamily: 'var(--font-rajdhani), sans-serif', letterSpacing: '0.12em', borderBottom: '1px solid rgba(30,30,53,0.6)' }}>
+        <span>{match.label.toUpperCase()}</span>
+        {hasResult && onReset && (
+          <button
+            onClick={() => onReset(match.id)}
+            className="text-xs px-2 py-0.5 rounded font-semibold transition-colors"
+            style={{ color: 'var(--color-aegis-gold)', background: 'rgba(201,162,39,0.12)', border: '1px solid rgba(201,162,39,0.25)' }}
+            title="Edit knockout match score"
+          >
+            Edit
+          </button>
+        )}
       </div>
 
       {/* Result display */}
