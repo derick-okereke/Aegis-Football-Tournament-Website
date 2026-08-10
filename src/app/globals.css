@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --color-aegis-gold: #C9A227;
+  --color-aegis-gold-bright: #FFD060;
+  --color-aegis-gold-dim: #8B6914;
+  --color-aegis-bg: #080810;
+  --color-aegis-surface: #0E0E1A;
+  --color-aegis-card: #12121F;
+  --color-aegis-border: #1E1E35;
+  --color-aegis-muted: #4A4A6A;
+  --color-sanctum: #6C4FF0;
+  --color-apex: #E05C3A;
+
+  --font-family-display: 'Rajdhani', sans-serif;
+  --font-family-body: 'Inter', sans-serif;
+  --font-family-orbitron: var(--font-orbitron), sans-serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-aegis-bg);
+    color: #E8E8F0;
+    font-family: var(--font-family-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-aegis-gold);
+    color: #000;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-aegis-bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-aegis-border);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-aegis-gold-dim);
+  }
+}
+
+@layer utilities {
+  .text-gold {
+    color: var(--color-aegis-gold);
+  }
+  .text-gold-bright {
+    color: var(--color-aegis-gold-bright);
+  }
+  .bg-surface {
+    background-color: var(--color-aegis-surface);
+  }
+  .bg-card {
+    background-color: var(--color-aegis-card);
+  }
+  .border-aegis {
+    border-color: var(--color-aegis-border);
+  }
+
+  .gold-gradient {
+    background: linear-gradient(135deg, #C9A227, #FFD060, #B8860B);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass {
+    background: rgba(14, 14, 26, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(201, 162, 39, 0.15);
+  }
+
+  .glow-gold {
+    box-shadow: 0 0 24px rgba(201, 162, 39, 0.3), 0 0 48px rgba(201, 162, 39, 0.1);
+  }
+
+  .card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(201, 162, 39, 0.2);
+  }
+
+  .font-display {
+    font-family: var(--font-family-display);
+  }
+
+  .font-orbitron {
+    font-family: var(--font-family-orbitron);
+  }
+}
+
+/* Loading state pulse */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-aegis-border) 25%,
+    var(--color-aegis-muted) 50%,
+    var(--color-aegis-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
