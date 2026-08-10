@@ -2,18 +2,16 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { GroupMatch, KnockoutMatch, TournamentState } from '@/lib/types';
-import { loadState, saveState, resetState } from '@/lib/storage';
+import { loadState, saveState, resetState, createStateFromSelection } from '@/lib/storage';
 import { deriveFullState } from '@/lib/tournament';
 
 export function useTournament() {
-  const [state, setState] = useState<TournamentState>(() => {
-    // Will be overwritten on mount from localStorage
-    return {
-      players: [],
-      groupMatches: [],
-      knockoutMatches: [],
-    };
-  });
+  const [state, setState] = useState<TournamentState>(() => ({
+    config: { selectedPlayerIds: [] },
+    players: [],
+    groupMatches: [],
+    knockoutMatches: [],
+  }));
   const [hydrated, setHydrated] = useState(false);
 
   // Load from localStorage on mount
@@ -31,6 +29,18 @@ export function useTournament() {
   }, [state, hydrated]);
 
   const derived = deriveFullState(state);
+
+  // True once the user has confirmed their player selection
+  const isConfigured = state.config.selectedPlayerIds.length >= 2;
+
+  /**
+   * Rebuild the entire tournament from a new player selection.
+   * Called from the PlayerSelectScreen when the user clicks "Deploy Tournament".
+   */
+  const configureTournament = useCallback((selectedIds: string[]) => {
+    const newState = createStateFromSelection(selectedIds);
+    setState(newState);
+  }, []);
 
   const updateGroupMatch = useCallback(
     (matchId: string, scoreA: number, scoreB: number) => {
@@ -77,6 +87,8 @@ export function useTournament() {
     state,
     hydrated,
     derived,
+    isConfigured,
+    configureTournament,
     updateGroupMatch,
     updateKnockoutMatch,
     reset,

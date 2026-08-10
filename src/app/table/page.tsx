@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTournament } from '@/hooks/useTournament';
 import { StandingsTable, KnockoutList } from '@/components/table/StandingsTable';
@@ -9,12 +10,43 @@ type Tab = 'group' | 'knockout';
 
 export default function TablePage() {
   const [activeTab, setActiveTab] = useState<Tab>('group');
-  const { derived, hydrated } = useTournament();
+  const { state, derived, hydrated, isConfigured } = useTournament();
 
   if (!hydrated) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ paddingTop: 80 }}>
         <div className="shimmer w-32 h-8 rounded-lg" />
+      </div>
+    );
+  }
+
+  // If tournament hasn't been configured, prompt to go set it up
+  if (!isConfigured) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4" style={{ paddingTop: 80 }}>
+        <p className="text-xs tracking-widest" style={{ color: '#4A4A6A', letterSpacing: '0.25em' }}>
+          NO TOURNAMENT CONFIGURED
+        </p>
+        <h2
+          className="text-3xl font-black tracking-widest gold-gradient text-center"
+          style={{ fontFamily: 'var(--font-rajdhani), sans-serif' }}
+        >
+          SELECT PLAYERS FIRST
+        </h2>
+        <p className="text-sm text-center" style={{ color: '#6060A0', maxWidth: 360 }}>
+          Head over to the Bracket page to select which players are present and start the tournament.
+        </p>
+        <Link
+          href="/bracket"
+          className="px-8 py-3 rounded-xl font-bold tracking-widest text-sm"
+          style={{
+            background: 'linear-gradient(135deg, #C9A227, #B8860B)',
+            color: '#080810',
+            fontFamily: 'var(--font-orbitron), sans-serif',
+          }}
+        >
+          GO TO BRACKET →
+        </Link>
       </div>
     );
   }
@@ -38,6 +70,9 @@ export default function TablePage() {
           >
             TABLE
           </h1>
+          <p className="text-xs mt-1" style={{ color: '#4A4A6A' }}>
+            {state.players.length} Players · {state.players.filter(p => p.group === 'sanctum').length} in Sanctum · {state.players.filter(p => p.group === 'apex').length} in Apex
+          </p>
         </motion.div>
 
         {/* Tabs */}
@@ -77,22 +112,26 @@ export default function TablePage() {
               exit={{ opacity: 0, y: -10 }}
               className="space-y-6"
             >
-              <StandingsTable
-                groupName="Group Sanctum"
-                groupColor="var(--color-sanctum)"
-                standings={derived.sanctumStandings}
-                seedMap={derived.seedMap}
-              />
-              <StandingsTable
-                groupName="Group Apex"
-                groupColor="var(--color-apex)"
-                standings={derived.apexStandings}
-                seedMap={derived.seedMap}
-              />
+              {derived.sanctumStandings.length > 0 && (
+                <StandingsTable
+                  groupName="Group Sanctum"
+                  groupColor="var(--color-sanctum)"
+                  standings={derived.sanctumStandings}
+                  seedMap={derived.seedMap}
+                />
+              )}
+              {derived.apexStandings.length > 0 && (
+                <StandingsTable
+                  groupName="Group Apex"
+                  groupColor="var(--color-apex)"
+                  standings={derived.apexStandings}
+                  seedMap={derived.seedMap}
+                />
+              )}
 
-              {/* PPG note */}
+              {/* PPG note — dynamic player count */}
               <p className="text-xs text-center" style={{ color: '#4A4A6A' }}>
-                PPG (Points Per Game) is the primary cross-group ranking metric. All 8 players advance to The Tribunal.
+                PPG (Points Per Game) is the primary cross-group ranking metric. All {state.players.length} players advance to The Tribunal.
               </p>
             </motion.div>
           )}

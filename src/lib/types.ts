@@ -22,7 +22,8 @@ export interface KnockoutSlot {
   playerId: string | null;
 }
 
-export type KnockoutMatchId = 'qf1' | 'qf2' | 'qf3' | 'qf4' | 'sf1' | 'sf2' | 'final';
+// Now a string so we can have variable IDs like 'sf1','sf2','final' (no QF for small groups)
+export type KnockoutMatchId = string;
 
 export interface KnockoutMatch {
   id: KnockoutMatchId;
@@ -51,7 +52,12 @@ export interface StandingsRow {
   ppg: number;
 }
 
+export interface TournamentConfig {
+  selectedPlayerIds: string[];
+}
+
 export interface TournamentState {
+  config: TournamentConfig;
   players: Player[];
   groupMatches: GroupMatch[];
   knockoutMatches: KnockoutMatch[];

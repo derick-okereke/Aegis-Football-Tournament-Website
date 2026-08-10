@@ -6,10 +6,20 @@ import { motion, LayoutGroup } from 'framer-motion';
 import { useTournament } from '@/hooks/useTournament';
 import GroupTable from '@/components/bracket/GroupTable';
 import KnockoutTree from '@/components/bracket/KnockoutTree';
+import PlayerSelectScreen from '@/components/bracket/PlayerSelectScreen';
 
 export default function BracketPage() {
   const router = useRouter();
-  const { state, derived, hydrated, updateGroupMatch, updateKnockoutMatch, reset } = useTournament();
+  const {
+    state,
+    derived,
+    hydrated,
+    isConfigured,
+    configureTournament,
+    updateGroupMatch,
+    updateKnockoutMatch,
+    reset,
+  } = useTournament();
 
   const handleGroupScore = useCallback(
     (matchId: string, scoreA: number, scoreB: number) => {
@@ -48,7 +58,6 @@ export default function BracketPage() {
         winnerId,
       });
 
-      // Navigate to champion screen once final is resolved
       if (matchId === 'final' && winnerId) {
         setTimeout(() => router.push('/champion'), 600);
       }
@@ -64,8 +73,15 @@ export default function BracketPage() {
     );
   }
 
+  // Show player selection screen when tournament hasn't been configured
+  if (!isConfigured) {
+    return <PlayerSelectScreen onConfirm={configureTournament} />;
+  }
+
   const sanctumMatches = state.groupMatches.filter((m) => m.group === 'sanctum');
   const apexMatches = state.groupMatches.filter((m) => m.group === 'apex');
+  const sanctumPlayers = state.players.filter((p) => p.group === 'sanctum');
+  const apexPlayers = state.players.filter((p) => p.group === 'apex');
 
   return (
     <div className="min-h-screen px-4 pb-16" style={{ paddingTop: 96 }}>
@@ -87,47 +103,58 @@ export default function BracketPage() {
             >
               THE AEGIS
             </h1>
+            <p className="text-xs mt-1" style={{ color: '#4A4A6A' }}>
+              {state.players.length} Players · {sanctumPlayers.length} in Sanctum · {apexPlayers.length} in Apex
+            </p>
           </div>
-          <button
-            onClick={reset}
-            className="text-xs px-4 py-2 rounded-lg transition-colors"
-            style={{ color: '#4A4A6A', background: 'rgba(74,74,106,0.15)', border: '1px solid rgba(74,74,106,0.3)' }}
-          >
-            Reset Tournament
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={reset}
+              className="text-xs px-4 py-2 rounded-lg transition-colors"
+              style={{ color: '#4A4A6A', background: 'rgba(74,74,106,0.15)', border: '1px solid rgba(74,74,106,0.3)' }}
+            >
+              ↺ Change Players
+            </button>
+          </div>
         </motion.div>
 
         <LayoutGroup>
-          {/* Group Stage */}
-          <section className="mb-12">
-            <div className="flex items-center gap-4 mb-6">
-              <p className="text-xs tracking-widest font-bold" style={{ color: '#4A4A6A', letterSpacing: '0.3em' }}>
-                PHASE 1 — GROUP STAGE
-              </p>
-              <div className="flex-1 h-px" style={{ background: 'rgba(30,30,53,0.8)' }} />
-            </div>
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              <GroupTable
-                groupName="Group Sanctum"
-                groupColor="var(--color-sanctum)"
-                standings={derived.sanctumStandings}
-                matches={sanctumMatches}
-                seedMap={derived.seedMap}
-                onScoreSubmit={handleGroupScore}
-              />
-              <GroupTable
-                groupName="Group Apex"
-                groupColor="var(--color-apex)"
-                standings={derived.apexStandings}
-                matches={apexMatches}
-                seedMap={derived.seedMap}
-                onScoreSubmit={handleGroupScore}
-              />
-            </div>
-          </section>
+          {/* Group Stage — only show if there are group matches */}
+          {state.groupMatches.length > 0 && (
+            <section className="mb-12">
+              <div className="flex items-center gap-4 mb-6">
+                <p className="text-xs tracking-widest font-bold" style={{ color: '#4A4A6A', letterSpacing: '0.3em' }}>
+                  PHASE 1 — GROUP STAGE
+                </p>
+                <div className="flex-1 h-px" style={{ background: 'rgba(30,30,53,0.8)' }} />
+              </div>
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                {sanctumMatches.length > 0 && (
+                  <GroupTable
+                    groupName="Group Sanctum"
+                    groupColor="var(--color-sanctum)"
+                    standings={derived.sanctumStandings}
+                    matches={sanctumMatches}
+                    seedMap={derived.seedMap}
+                    onScoreSubmit={handleGroupScore}
+                  />
+                )}
+                {apexMatches.length > 0 && (
+                  <GroupTable
+                    groupName="Group Apex"
+                    groupColor="var(--color-apex)"
+                    standings={derived.apexStandings}
+                    matches={apexMatches}
+                    seedMap={derived.seedMap}
+                    onScoreSubmit={handleGroupScore}
+                  />
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Seeding notice */}
-          {!derived.seedMap && (
+          {state.groupMatches.length > 0 && !derived.seedMap && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
