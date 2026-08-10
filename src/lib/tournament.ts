@@ -50,73 +50,181 @@ export function generateGroupMatchesForPlayers(players: Player[]): GroupMatch[] 
 // Seeding: group positions are interleaved across groups by PPG ranking.
 
 export function generateKnockoutMatchesForPlayerCount(totalPlayers: number): KnockoutMatch[] {
-  if (totalPlayers >= 5) {
-    // Full bracket: 4 QF + 2 SF + Final
-    return [
-      {
-        id: 'qf1', round: 'quarterfinal', label: 'Quarter Final 1',
-        slotA: { seed: 1, playerId: null }, slotB: { seed: 8, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'qf2', round: 'quarterfinal', label: 'Quarter Final 2',
-        slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'qf3', round: 'quarterfinal', label: 'Quarter Final 3',
-        slotA: { seed: 2, playerId: null }, slotB: { seed: 7, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'qf4', round: 'quarterfinal', label: 'Quarter Final 4',
-        slotA: { seed: 3, playerId: null }, slotB: { seed: 6, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
-        slotA: { sourceMatchId: 'qf1', playerId: null }, slotB: { sourceMatchId: 'qf2', playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
-        slotA: { sourceMatchId: 'qf3', playerId: null }, slotB: { sourceMatchId: 'qf4', playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'final', round: 'final', label: 'The Aegis Championship',
-        slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-    ];
-  } else if (totalPlayers >= 3) {
-    // 3-4 players: 2 SF + Final (group winners go straight to semis)
-    return [
-      {
-        id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
-        slotA: { seed: 1, playerId: null }, slotB: { seed: 4, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
-        slotA: { seed: 2, playerId: null }, slotB: { seed: 3, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-      {
-        id: 'final', round: 'final', label: 'The Aegis Championship',
-        slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-    ];
-  } else {
-    // 2 players: Direct Final
-    return [
-      {
-        id: 'final', round: 'final', label: 'The Aegis Championship',
-        slotA: { seed: 1, playerId: null }, slotB: { seed: 2, playerId: null },
-        scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-      },
-    ];
+  switch (totalPlayers) {
+    case 8:
+      return [
+        {
+          id: 'qf1', round: 'quarterfinal', label: 'Quarter Final 1',
+          slotA: { seed: 1, playerId: null }, slotB: { seed: 8, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'qf2', round: 'quarterfinal', label: 'Quarter Final 2',
+          slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'qf3', round: 'quarterfinal', label: 'Quarter Final 3',
+          slotA: { seed: 2, playerId: null }, slotB: { seed: 7, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'qf4', round: 'quarterfinal', label: 'Quarter Final 4',
+          slotA: { seed: 3, playerId: null }, slotB: { seed: 6, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
+          slotA: { sourceMatchId: 'qf1', playerId: null }, slotB: { sourceMatchId: 'qf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
+          slotA: { sourceMatchId: 'qf3', playerId: null }, slotB: { sourceMatchId: 'qf4', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
+
+    case 7:
+      // Seed 1 gets a BYE directly to Semi Final 1
+      return [
+        {
+          id: 'qf1', round: 'quarterfinal', label: 'Quarter Final 1',
+          slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'qf2', round: 'quarterfinal', label: 'Quarter Final 2',
+          slotA: { seed: 2, playerId: null }, slotB: { seed: 7, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'qf3', round: 'quarterfinal', label: 'Quarter Final 3',
+          slotA: { seed: 3, playerId: null }, slotB: { seed: 6, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
+          slotA: { seed: 1, playerId: null }, slotB: { sourceMatchId: 'qf1', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
+          slotA: { sourceMatchId: 'qf2', playerId: null }, slotB: { sourceMatchId: 'qf3', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
+
+    case 6:
+      // Seeds 1 & 2 get BYES directly to Semi Finals
+      return [
+        {
+          id: 'qf1', round: 'quarterfinal', label: 'Quarter Final 1',
+          slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'qf2', round: 'quarterfinal', label: 'Quarter Final 2',
+          slotA: { seed: 3, playerId: null }, slotB: { seed: 6, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
+          slotA: { seed: 1, playerId: null }, slotB: { sourceMatchId: 'qf1', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
+          slotA: { seed: 2, playerId: null }, slotB: { sourceMatchId: 'qf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
+
+    case 5:
+      // Seeds 1, 2 & 3 get BYES directly to Semi Finals (Seed 4 vs Seed 5 play-in)
+      return [
+        {
+          id: 'qf1', round: 'quarterfinal', label: 'Quarter Final (Play-in)',
+          slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
+          slotA: { seed: 1, playerId: null }, slotB: { sourceMatchId: 'qf1', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
+          slotA: { seed: 2, playerId: null }, slotB: { seed: 3, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
+
+    case 4:
+      // 4 players: 2 SF + Final
+      return [
+        {
+          id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
+          slotA: { seed: 1, playerId: null }, slotB: { seed: 4, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
+          slotA: { seed: 2, playerId: null }, slotB: { seed: 3, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { sourceMatchId: 'sf1', playerId: null }, slotB: { sourceMatchId: 'sf2', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
+
+    case 3:
+      // 3 players: Seed 1 Bye to Final, Seed 2 vs Seed 3 Semi Final
+      return [
+        {
+          id: 'sf1', round: 'semifinal', label: 'Semi Final',
+          slotA: { seed: 2, playerId: null }, slotB: { seed: 3, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { seed: 1, playerId: null }, slotB: { sourceMatchId: 'sf1', playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
+
+    case 2:
+    default:
+      // 2 players: Direct Final
+      return [
+        {
+          id: 'final', round: 'final', label: 'The Aegis Championship',
+          slotA: { seed: 1, playerId: null }, slotB: { seed: 2, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+      ];
   }
 }
 
