@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return response('Supabase server access is not configured.', 503);
-  if (!body.id || !/^season-\d+$/.test(body.id) || !Number.isInteger(body.season) || body.id !== `season-${body.season}` || !Number.isInteger(body.version) || !body.state) return response('Invalid tournament update.', 400);
+  if (!body.id || !/^season-\d+$/.test(body.id) || typeof body.season !== 'number' || !Number.isInteger(body.season) || body.id !== `season-${body.season}` || typeof body.version !== 'number' || !Number.isInteger(body.version) || !body.state) return response('Invalid tournament update.', 400);
 
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json', Prefer: 'return=representation' };
   const update = await fetch(`${url}/rest/v1/tournaments?id=eq.${encodeURIComponent(body.id)}&version=eq.${body.version}`, {
