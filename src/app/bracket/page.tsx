@@ -181,6 +181,13 @@ export default function BracketPage() {
           <span>{liveStatus === 'error' ? 'Live sync needs attention. A version conflict may mean another device has newer results.' : liveStatus === 'reconnecting' || liveStatus === 'connecting' ? 'Reconnecting… Latest results will load when the connection returns.' : 'Live sync is offline. Changes are saved on this device.'}</span>
           {liveStatus === 'error' && <button type="button" onClick={() => { localStorage.removeItem(`aegis-pending-live-season-${seasonNumber}`); window.location.reload(); }} className="font-bold text-[#3DE0FC] underline">Load latest version</button>}
         </div>}
+        {hostMode && !isLocked && !derived.champion && (
+          <div className="mb-6 flex justify-end">
+            <button type="button" onClick={() => setLifecycleOpen(true)} className="rounded-md border border-[#7799ac] bg-[#0d2c4c] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white">
+              Reset tournament
+            </button>
+          </div>
+        )}
         {isLocked ? (
           <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3DE0FC]/60 bg-[#0d2c4c] px-5 py-3.5 text-xs">
             <div className="flex items-center gap-2.5">

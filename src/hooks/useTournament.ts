@@ -200,6 +200,13 @@ export function useTournament() {
     const nextSeason = Math.max(2, maxArchived + 1);
     const newState = createStateFromSelection(selectedIds, nextSeason);
     clearDiscardedBackup();
+    // A new season needs a fresh remote subscription before the write effect runs.
+    // Reset these refs so stale callbacks from the previous season cannot suppress
+    // or overwrite the newly drawn state.
+    remoteReadyRef.current = false;
+    suppressWriteRef.current = false;
+    lastStateRef.current = '';
+    versionRef.current = 0;
     setState(newState);
   }, []);
 
