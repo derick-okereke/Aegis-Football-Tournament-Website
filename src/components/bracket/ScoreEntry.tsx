@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GroupMatch } from '@/lib/types';
+import { GroupMatch, KnockoutMatch } from '@/lib/types';
 import { getPlayer } from '@/lib/players';
 import PlayerBadge from '@/components/PlayerBadge';
 
 interface ScoreEntryProps {
-  match: GroupMatch | import('@/lib/types').KnockoutMatch;
+  match: GroupMatch | KnockoutMatch;
   isKnockout?: boolean;
   onSubmit: (
     scoreA: number,
@@ -58,53 +58,50 @@ export default function ScoreEntry({ match, isKnockout = false, onSubmit }: Scor
   }
 
   return (
-    <div className="p-4 rounded-xl" style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(201,162,39,0.15)' }}>
-      <div className="flex items-center gap-3">
+    <div className="rounded-xl border border-[#2475AC]/65 bg-[#153C6A]/75 p-3.5 sm:p-4">
+      {match.bestOf && match.bestOf > 1 && (
+        <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-[#E977F5]">
+          Best of {match.bestOf} Series
+        </p>
+      )}
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Player A */}
-        <div className="flex items-center gap-2 flex-1">
-          <PlayerBadge playerId={playerAId ?? null} size={32} />
-          <span className="text-sm font-semibold truncate" style={{ color: '#C8C8E0' }}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <PlayerBadge playerId={playerAId ?? null} size={30} />
+          <span className="truncate text-xs font-semibold text-[#f2f8ff] sm:text-sm">
             {playerA?.name ?? 'TBD'}
           </span>
         </div>
 
         {/* Score inputs */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex flex-shrink-0 items-center gap-1.5 sm:gap-2">
           <input
             type="number"
             min={0}
             max={99}
+            aria-label={`${playerA?.name ?? 'Player A'} score`}
             value={scoreA}
             onChange={(e) => setScoreA(e.target.value)}
-            className="w-12 h-10 text-center text-lg font-bold rounded-lg outline-none transition-all"
-            style={{
-              background: 'rgba(201,162,39,0.08)',
-              border: '1px solid rgba(201,162,39,0.3)',
-              color: 'var(--color-aegis-gold)',
-            }}
+            className="h-10 w-11 rounded-lg border border-[#2475AC] bg-[#031B36]/85 text-center font-orbitron text-base font-bold text-[#3DE0FC] outline-none transition-colors focus:border-[#3DE0FC] focus:ring-2 focus:ring-[#3DE0FC]/35 sm:w-12"
           />
-          <span className="text-sm font-bold" style={{ color: '#4A4A6A' }}>–</span>
+          <span className="text-sm font-bold text-[#9fc6da]">–</span>
           <input
             type="number"
             min={0}
             max={99}
+            aria-label={`${playerB?.name ?? 'Player B'} score`}
             value={scoreB}
             onChange={(e) => setScoreB(e.target.value)}
-            className="w-12 h-10 text-center text-lg font-bold rounded-lg outline-none transition-all"
-            style={{
-              background: 'rgba(201,162,39,0.08)',
-              border: '1px solid rgba(201,162,39,0.3)',
-              color: 'var(--color-aegis-gold)',
-            }}
+            className="h-10 w-11 rounded-lg border border-[#2475AC] bg-[#031B36]/85 text-center font-orbitron text-base font-bold text-[#3DE0FC] outline-none transition-colors focus:border-[#3DE0FC] focus:ring-2 focus:ring-[#3DE0FC]/35 sm:w-12"
           />
         </div>
 
         {/* Player B */}
-        <div className="flex items-center gap-2 flex-1 justify-end">
-          <span className="text-sm font-semibold truncate text-right" style={{ color: '#C8C8E0' }}>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          <span className="truncate text-right text-xs font-semibold text-[#f2f8ff] sm:text-sm">
             {playerB?.name ?? 'TBD'}
           </span>
-          <PlayerBadge playerId={playerBId ?? null} size={32} />
+          <PlayerBadge playerId={playerBId ?? null} size={30} />
         </div>
       </div>
 
@@ -117,33 +114,33 @@ export default function ScoreEntry({ match, isKnockout = false, onSubmit }: Scor
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <div className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(201,162,39,0.15)' }}>
-              <p className="text-xs text-center mb-2" style={{ color: '#C9A227' }}>
-                🎯 Penalty Shootout
+            <div className="mt-3 border-t border-[#2475AC]/55 pt-3">
+              <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] text-[#E977F5]">
+                Penalty Shootout
               </p>
-              <div className="flex items-center gap-2 justify-center">
+              <div className="flex items-center justify-center gap-2">
                 <input
                   type="number"
                   min={0}
                   max={10}
+                  aria-label={`${playerA?.name ?? 'Player A'} penalties`}
                   value={penaltyA}
                   onChange={(e) => setPenaltyA(e.target.value)}
-                  className="w-12 h-10 text-center text-lg font-bold rounded-lg outline-none"
-                  style={{ background: 'rgba(108,79,240,0.15)', border: '1px solid rgba(108,79,240,0.4)', color: '#A58CF0' }}
+                  className="h-10 w-12 rounded-lg border border-[#E977F5]/65 bg-[#031B36]/85 text-center font-orbitron text-base font-bold text-[#E977F5] outline-none focus:border-[#E977F5] focus:ring-2 focus:ring-[#E977F5]/35"
                 />
-                <span className="text-sm font-bold" style={{ color: '#4A4A6A' }}>–</span>
+                <span className="text-sm font-bold text-[#9fc6da]">–</span>
                 <input
                   type="number"
                   min={0}
                   max={10}
+                  aria-label={`${playerB?.name ?? 'Player B'} penalties`}
                   value={penaltyB}
                   onChange={(e) => setPenaltyB(e.target.value)}
-                  className="w-12 h-10 text-center text-lg font-bold rounded-lg outline-none"
-                  style={{ background: 'rgba(108,79,240,0.15)', border: '1px solid rgba(108,79,240,0.4)', color: '#A58CF0' }}
+                  className="h-10 w-12 rounded-lg border border-[#E977F5]/65 bg-[#031B36]/85 text-center font-orbitron text-base font-bold text-[#E977F5] outline-none focus:border-[#E977F5] focus:ring-2 focus:ring-[#E977F5]/35"
                 />
               </div>
               {parseInt(penaltyA) === parseInt(penaltyB) && penaltyA !== '' && (
-                <p className="text-xs text-center mt-1" style={{ color: '#E05C3A' }}>
+                <p className="mt-1.5 text-center text-xs font-medium text-[#E977F5]">
                   Penalty scores cannot be equal
                 </p>
               )}
@@ -154,20 +151,18 @@ export default function ScoreEntry({ match, isKnockout = false, onSubmit }: Scor
 
       {/* Submit button */}
       <motion.button
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
+        type="button"
+        whileHover={canSubmit ? { scale: 1.01 } : undefined}
+        whileTap={canSubmit ? { scale: 0.99 } : undefined}
         onClick={handleSubmit}
         disabled={!canSubmit}
-        className="mt-3 w-full py-2 rounded-lg text-sm font-bold tracking-wider transition-all"
-        style={{
-          background: canSubmit ? 'linear-gradient(135deg, #C9A227, #B8860B)' : 'rgba(74,74,106,0.3)',
-          color: canSubmit ? '#000' : '#4A4A6A',
-          cursor: canSubmit ? 'pointer' : 'not-allowed',
-          fontFamily: 'var(--font-rajdhani), sans-serif',
-          letterSpacing: '0.1em',
-        }}
+        className={`mt-3 w-full rounded-lg py-2.5 text-xs font-black uppercase tracking-[0.14em] transition-all outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#3DE0FC] ${
+          canSubmit
+            ? 'home-primary cursor-pointer hover:bg-white'
+            : 'cursor-not-allowed border border-[#733E85]/45 bg-[#733E85]/25 text-[#b8d0e0]/55'
+        }`}
       >
-        {showPenalties ? 'CONFIRM RESULT' : needPenalties && isDraw ? 'PENALTIES' : 'CONFIRM SCORE'}
+        {showPenalties ? 'Confirm result' : needPenalties && isDraw ? 'Enter penalties' : 'Confirm score'}
       </motion.button>
     </div>
   );

@@ -18,32 +18,26 @@ function TrophyModel({ scrollRef, mode }: TrophyModelProps) {
   const springScale = useRef(0);
   const targetScale = useRef(mode === 'home' ? 1 : 0);
 
-  // Clone, auto-fit, center, and enhance materials for a premium gold look
+  // Clone, auto-fit, center, and keep the trophy strictly gold
   const clonedScene = useMemo(() => {
     if (!scene) return new THREE.Group();
     const clone = scene.clone();
 
-    // Compute bounding box
     const box = new THREE.Box3().setFromObject(clone);
     const size = new THREE.Vector3();
     box.getSize(size);
     const maxDim = Math.max(size.x, size.y, size.z);
 
-    // Scale so max dimension is 2.2 units
     const scale = 2.2 / (maxDim || 1);
     clone.scale.setScalar(scale);
 
-    // Center model at [0, 0, 0]
     const center = new THREE.Vector3();
     box.getCenter(center);
     clone.position.copy(center).multiplyScalar(-scale);
 
-    // Apply materials
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
-        
-        // Let's create a premium metallic gold material
         const goldMaterial = new THREE.MeshStandardMaterial({
           color: new THREE.Color('#DFB840'),
           metalness: 0.95,
@@ -62,7 +56,6 @@ function TrophyModel({ scrollRef, mode }: TrophyModelProps) {
 
   useEffect(() => {
     if (mode === 'champion') {
-      // Spring animate in on champion page
       const start = Date.now();
       const animate = () => {
         const t = Math.min((Date.now() - start) / 1000, 1);
@@ -79,7 +72,7 @@ function TrophyModel({ scrollRef, mode }: TrophyModelProps) {
     if (!groupRef.current) return;
 
     if (mode === 'home' && scrollRef) {
-      const scroll = scrollRef.current; // 0 → 1
+      const scroll = scrollRef.current;
       const fadeEnd = 0.35;
       const visibility = 1 - Math.min(scroll / fadeEnd, 1);
       const scale = visibility * 1.0;
@@ -117,8 +110,9 @@ export function HomeTrophyScene({ scrollRef }: HomeTrophySceneProps) {
     >
       <Suspense fallback={null}>
         <ambientLight intensity={0.3} />
-        <directionalLight position={[5, 10, 5]} intensity={1.5} color="#FFD060" />
-        <pointLight position={[-3, 2, -3]} intensity={0.8} color="#C9A227" />
+        <directionalLight position={[5, 10, 5]} intensity={1.5} color="#ffffff" />
+        <pointLight position={[-4, 2, -2]} intensity={1.4} color="#3DE0FC" />
+        <pointLight position={[4, 1, -3]} intensity={1.2} color="#E977F5" />
         <Environment preset="studio" />
         <Float speed={1.2} rotationIntensity={0.3} floatIntensity={0.5}>
           <TrophyModel scrollRef={scrollRef} mode="home" />
@@ -136,10 +130,12 @@ export function ChampionTrophyScene() {
       gl={{ antialias: true, alpha: true }}
     >
       <Suspense fallback={null}>
-        <ambientLight intensity={0.4} />
-        <directionalLight position={[5, 10, 5]} intensity={2} color="#FFD060" />
-        <pointLight position={[-3, 2, -3]} intensity={1} color="#C9A227" />
-        <spotLight position={[0, 8, 0]} angle={0.3} penumbra={0.5} intensity={2} color="#FFD060" />
+        <ambientLight intensity={0.35} />
+        <directionalLight position={[5, 10, 5]} intensity={1.8} color="#fff7df" />
+        {/* 2.0 palette-aware cyan & pink rim lights */}
+        <pointLight position={[-4, 2.5, -2.5]} intensity={2.4} color="#3DE0FC" />
+        <pointLight position={[4, 1.5, -2.5]} intensity={2.2} color="#E977F5" />
+        <spotLight position={[0, 8, 2]} angle={0.32} penumbra={0.55} intensity={1.8} color="#ffffff" />
         <Environment preset="studio" />
         <TrophyModel mode="champion" />
       </Suspense>

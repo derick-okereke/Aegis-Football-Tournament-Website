@@ -12,7 +12,12 @@ import { Howl, Howler } from 'howler';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type SoundName = 'major-button' | 'player-select-submit';
+type SoundName =
+  | 'major-button'
+  | 'player-select-submit'
+  | 'vs-splash'
+  | 'draw-reveal'
+  | 'award-reveal';
 type MusicTrack = 'home' | 'bracket' | 'champion';
 
 interface SoundContextValue {
@@ -35,11 +40,45 @@ const SoundContext = createContext<SoundContextValue>({
 
 const MUTE_KEY = 'aegis-audio-muted';
 
+function playSynthStinger(name: 'vs-splash' | 'draw-reveal' | 'award-reveal') {
+  if (typeof window === 'undefined') return;
+  const ctx = Howler.ctx as AudioContext | undefined;
+  if (!ctx || ctx.state === 'suspended') return;
+
+  const now = ctx.currentTime;
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.18, now);
+  master.connect(ctx.destination);
+
+  const notes =
+    name === 'vs-splash'
+      ? [220, 330, 440, 660]
+      : name === 'draw-reveal'
+      ? [523.25, 659.25]
+      : [440, 554.37, 659.25, 880];
+
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = name === 'vs-splash' ? 'sawtooth' : 'triangle';
+    const start = now + i * (name === 'draw-reveal' ? 0.06 : 0.08);
+    const dur = name === 'award-reveal' ? 0.32 : 0.22;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  });
+}
+
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const [muted, setMuted] = useState(false);
-  const sfxRef = useRef<Record<SoundName, Howl>>({} as Record<SoundName, Howl>);
+  const sfxRef = useRef<Partial<Record<SoundName, Howl>>>({});
   const musicRef = useRef<Howl | null>(null);
   const currentTrackRef = useRef<MusicTrack | null>(null);
 
@@ -47,8 +86,8 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const stored = localStorage.getItem(MUTE_KEY);
     const isMuted = stored === 'true';
-    setMuted(isMuted);
     Howler.mute(isMuted);
+    const frame = requestAnimationFrame(() => setMuted(isMuted));
 
     // Global click listener to unlock AudioContext on first user interaction
     const unlockAudio = () => {
@@ -59,6 +98,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('click', unlockAudio, { once: true });
     window.addEventListener('keydown', unlockAudio, { once: true });
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('click', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
     };
@@ -80,7 +120,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     };
 
     return () => {
-      Object.values(sfxRef.current).forEach((h) => h.unload());
+      Object.values(sfxRef.current).forEach((h) => h?.unload());
     };
   }, []);
 
@@ -93,13 +133,21 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const playSound = useCallback((name: SoundName) => {
-    if (Howler.ctx && Howler.ctx.state === 'suspended') {
-      Howler.ctx.resume();
-    }
-    const howl = sfxRef.current[name];
-    if (howl) howl.play();
-  }, []);
+  const playSound = useCallback(
+    (name: SoundName) => {
+      if (muted) return;
+      if (Howler.ctx && Howler.ctx.state === 'suspended') {
+        Howler.ctx.resume();
+      }
+      const howl = sfxRef.current[name];
+      if (howl) {
+        howl.play();
+      } else if (name === 'vs-splash' || name === 'draw-reveal' || name === 'award-reveal') {
+        playSynthStinger(name);
+      }
+    },
+    [muted]
+  );
 
   const playMusic = useCallback((track: MusicTrack) => {
     if (Howler.ctx && Howler.ctx.state === 'suspended') {

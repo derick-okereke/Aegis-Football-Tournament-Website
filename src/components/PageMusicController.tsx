@@ -15,7 +15,12 @@ export default function PageMusicController() {
   useEffect(() => {
     if (pathname === '/') {
       playMusic('home');
-    } else if (pathname === '/bracket' || pathname === '/table') {
+    } else if (
+      pathname === '/bracket' ||
+      pathname === '/table' ||
+      pathname === '/stats' ||
+      pathname.startsWith('/players/')
+    ) {
       playMusic('bracket');
     } else if (pathname === '/champion') {
       playMusic('champion');
@@ -24,5 +29,5 @@ export default function PageMusicController() {
     }
   }, [pathname, playMusic, stopMusic]);
 
-  return null; // Renders nothing — purely a side-effect component
+  return null;
 }

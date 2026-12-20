@@ -28,7 +28,7 @@ const orbitron = Orbitron({
 export const metadata: Metadata = {
   title: 'The Aegis — Championship Tournament',
   description:
-    'The Aegis: An 8-player single-laptop football tournament. Group stage seeding, The Tribunal knockout bracket, one champion.',
+    'Follow The Aegis tournament: meet the challengers, track the bracket, and see who becomes champion.',
   icons: {
     icon: '/aegis-logo.png',
   },

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { StandingsRow, KnockoutMatch } from '@/lib/types';
 import { getPlayer } from '@/lib/players';
 import PlayerBadge from '@/components/PlayerBadge';
@@ -17,28 +18,28 @@ export function StandingsTable({ groupName, groupColor, standings, seedMap }: St
     : {};
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--color-aegis-card)', border: '1px solid rgba(201,162,39,0.12)' }}>
-      <div className="px-6 py-4 flex items-center gap-3" style={{ borderBottom: '1px solid rgba(201,162,39,0.12)' }}>
-        <div className="w-1 h-8 rounded-full" style={{ background: groupColor }} />
-        <h3 className="text-base font-bold tracking-widest" style={{ fontFamily: 'var(--font-rajdhani), sans-serif', color: groupColor }}>
+    <div className="overflow-hidden rounded-xl border border-[#557890] bg-[#0c2a49] shadow-[0_14px_28px_rgba(0,9,22,0.36)]">
+      <div className="flex items-center gap-3 border-b border-[#2475AC]/60 bg-[#0d2c4c] px-5 py-4">
+        <div className="h-7 w-1.5 rounded-full" style={{ background: groupColor }} />
+        <h3 className="font-orbitron text-base font-black uppercase tracking-[0.1em] text-white">
           {groupName}
         </h3>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr style={{ color: '#4A4A6A', borderBottom: '1px solid rgba(30,30,53,0.8)' }}>
-              <th className="px-4 py-3 text-left font-medium">#</th>
-              <th className="px-4 py-3 text-left font-medium">Player</th>
-              <th className="px-3 py-3 text-center font-medium w-10">MP</th>
-              <th className="px-3 py-3 text-center font-medium w-10">W</th>
-              <th className="px-3 py-3 text-center font-medium w-10">D</th>
-              <th className="px-3 py-3 text-center font-medium w-10">L</th>
-              <th className="px-3 py-3 text-center font-medium w-10">GF</th>
-              <th className="px-3 py-3 text-center font-medium w-10">GA</th>
-              <th className="px-3 py-3 text-center font-medium w-10">GD</th>
-              <th className="px-3 py-3 text-center font-medium w-14">PPG</th>
-              <th className="px-3 py-3 text-center font-medium w-10">Pts</th>
+            <tr className="border-b border-[#2475AC]/50 bg-[#031B36]/40 text-[11px] uppercase tracking-[0.12em] text-[#9fc6da]">
+              <th className="px-4 py-3 text-left font-bold">#</th>
+              <th className="px-4 py-3 text-left font-bold">Player</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">MP</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">W</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">D</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">L</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">GF</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">GA</th>
+              <th className="w-10 px-2.5 py-3 text-center font-bold">GD</th>
+              <th className="w-14 px-3 py-3 text-center font-bold">PPG</th>
+              <th className="w-10 px-3 py-3 text-center font-bold">Pts</th>
             </tr>
           </thead>
           <tbody>
@@ -48,41 +49,53 @@ export function StandingsTable({ groupName, groupColor, standings, seedMap }: St
               return (
                 <tr
                   key={row.playerId}
-                  className="transition-colors"
-                  style={{ borderBottom: '1px solid rgba(30,30,53,0.6)' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(201,162,39,0.04)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  className="border-b border-[#2475AC]/30 transition-colors hover:bg-[#153C6A]/55"
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-0.5 h-6 rounded-full" style={{ background: index === 0 ? groupColor : 'transparent' }} />
-                      <span className="font-bold text-xs" style={{ color: '#6060A0' }}>{index + 1}</span>
+                      <div
+                        className="h-5 w-0.5 rounded-full"
+                        style={{ background: index === 0 ? groupColor : 'transparent' }}
+                      />
+                      <span className="text-xs font-bold text-[#c7dce9]">{index + 1}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <PlayerBadge playerId={row.playerId} size={32} />
-                      <span className="font-semibold" style={{ color: '#E8E8F0' }}>{player?.name}</span>
+                    <div className="flex items-center gap-2.5">
+                      <Link href={`/players/${row.playerId}`} className="flex items-center gap-2.5 hover:text-[#3DE0FC]">
+                        <PlayerBadge playerId={row.playerId} size={30} />
+                        <span className="whitespace-nowrap font-semibold text-[#f2f8ff] transition-colors hover:text-[#3DE0FC]">
+                          {player?.name}
+                        </span>
+                      </Link>
                       {seed && (
-                        <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(201,162,39,0.15)', color: 'var(--color-aegis-gold)' }}>
+                        <span className="whitespace-nowrap rounded-full border border-[#3DE0FC]/50 bg-[#153C6A] px-2 py-0.5 font-orbitron text-[10px] font-bold text-[#3DE0FC]">
                           Seed {seed}
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-center" style={{ color: '#9090B8' }}>{row.mp}</td>
-                  <td className="px-3 py-3 text-center" style={{ color: '#60D080' }}>{row.w}</td>
-                  <td className="px-3 py-3 text-center" style={{ color: '#9090B8' }}>{row.d}</td>
-                  <td className="px-3 py-3 text-center" style={{ color: '#E05C3A' }}>{row.l}</td>
-                  <td className="px-3 py-3 text-center" style={{ color: '#9090B8' }}>{row.gf}</td>
-                  <td className="px-3 py-3 text-center" style={{ color: '#9090B8' }}>{row.ga}</td>
-                  <td className="px-3 py-3 text-center font-semibold" style={{ color: row.gd > 0 ? '#60D080' : row.gd < 0 ? '#E05C3A' : '#9090B8' }}>
+                  <td className="px-2.5 py-3 text-center text-[#c7dce9]">{row.mp}</td>
+                  <td className="px-2.5 py-3 text-center font-semibold text-[#3DE0FC]">{row.w}</td>
+                  <td className="px-2.5 py-3 text-center text-[#c7dce9]">{row.d}</td>
+                  <td className="px-2.5 py-3 text-center text-[#E977F5]">{row.l}</td>
+                  <td className="px-2.5 py-3 text-center text-[#c7dce9]">{row.gf}</td>
+                  <td className="px-2.5 py-3 text-center text-[#c7dce9]">{row.ga}</td>
+                  <td
+                    className={`px-2.5 py-3 text-center font-semibold ${
+                      row.gd > 0
+                        ? 'text-[#3DE0FC]'
+                        : row.gd < 0
+                        ? 'text-[#E977F5]'
+                        : 'text-[#c7dce9]'
+                    }`}
+                  >
                     {row.gd > 0 ? `+${row.gd}` : row.gd}
                   </td>
-                  <td className="px-3 py-3 text-center font-semibold" style={{ color: 'var(--color-aegis-gold)' }}>
+                  <td className="px-3 py-3 text-center font-orbitron text-xs font-bold text-[#3DE0FC]">
                     {row.ppg.toFixed(2)}
                   </td>
-                  <td className="px-3 py-3 text-center font-bold" style={{ color: '#E8E8F0' }}>{row.pts}</td>
+                  <td className="px-3 py-3 text-center font-bold text-white">{row.pts}</td>
                 </tr>
               );
             })}
@@ -99,54 +112,94 @@ interface KnockoutListProps {
 
 export function KnockoutList({ matches }: KnockoutListProps) {
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--color-aegis-card)', border: '1px solid rgba(201,162,39,0.12)' }}>
-      <div className="px-6 py-4 flex items-center gap-3" style={{ borderBottom: '1px solid rgba(201,162,39,0.12)' }}>
-        <div className="w-1 h-8 rounded-full" style={{ background: 'var(--color-aegis-gold)' }} />
-        <h3 className="text-base font-bold tracking-widest" style={{ fontFamily: 'var(--font-rajdhani), sans-serif', color: 'var(--color-aegis-gold)' }}>
-          THE TRIBUNAL
+    <div className="overflow-hidden rounded-xl border border-[#557890] bg-[#0c2a49] shadow-[0_14px_28px_rgba(0,9,22,0.36)]">
+      <div className="flex items-center gap-3 border-b border-[#2475AC]/60 bg-[#0d2c4c] px-5 py-4">
+        <div className="h-7 w-1.5 rounded-full bg-[#3DE0FC]" />
+        <h3 className="font-orbitron text-base font-black uppercase tracking-[0.1em] text-white">
+          The Tribunal
         </h3>
       </div>
-      <div className="divide-y" style={{ borderColor: 'rgba(30,30,53,0.6)' }}>
+      <div className="divide-y divide-[#2475AC]/35">
         {matches.map((match) => {
           const pA = match.slotA.playerId ? getPlayer(match.slotA.playerId) : null;
           const pB = match.slotB.playerId ? getPlayer(match.slotB.playerId) : null;
           const hasResult = match.winnerId !== null;
           const aWon = hasResult && match.winnerId === match.slotA.playerId;
           const bWon = hasResult && match.winnerId === match.slotB.playerId;
+          const isFinal = match.round === 'final';
 
           return (
-            <div key={match.id} className="px-6 py-4 flex items-center gap-4" style={{ borderColor: 'rgba(30,30,53,0.6)' }}>
-              <span className="text-xs font-bold tracking-wider w-28" style={{ color: '#4A4A6A', fontFamily: 'var(--font-rajdhani), sans-serif' }}>
-                {match.label.toUpperCase()}
+            <div
+              key={match.id}
+              className="flex flex-col gap-2.5 px-4 py-4 transition-colors hover:bg-[#153C6A]/45 sm:flex-row sm:items-center sm:gap-4 sm:px-6"
+            >
+              <span
+                className={`font-orbitron text-[11px] font-bold uppercase tracking-[0.14em] sm:w-44 sm:flex-shrink-0 ${
+                  isFinal ? 'text-[#E977F5]' : 'text-[#9fc6da]'
+                }`}
+              >
+                {match.label}
               </span>
 
-              <div className="flex items-center gap-2 flex-1">
-                <PlayerBadge playerId={match.slotA.playerId} size={28} />
-                <span className="text-sm font-semibold" style={{ color: aWon ? '#E8E8F0' : hasResult ? '#4A4A6A' : '#9090B8' }}>
-                  {pA?.name ?? (match.slotA.seed ? `Seed ${match.slotA.seed}` : 'TBD')}
-                </span>
-              </div>
-
-              <div className="text-center px-4">
-                {hasResult ? (
-                  <span className="font-bold text-base" style={{ color: 'var(--color-aegis-gold)' }}>
-                    {match.scoreA} – {match.scoreB}
-                    {match.wentToPenalties && (
-                      <span className="block text-xs" style={{ color: '#6C4FF0' }}>
-                        ({match.penaltyScoreA}–{match.penaltyScoreB} pens)
-                      </span>
-                    )}
+              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <PlayerBadge
+                    playerId={match.slotA.playerId}
+                    size={28}
+                    dimmed={hasResult && !aWon}
+                  />
+                  <span
+                    className={`truncate text-sm ${
+                      aWon
+                        ? 'font-bold text-white'
+                        : hasResult
+                        ? 'text-[#9fc6da]/60'
+                        : 'font-medium text-[#e1f0f8]'
+                    }`}
+                  >
+                    {pA?.name ?? (match.slotA.seed ? `Seed ${match.slotA.seed}` : 'TBD')}
                   </span>
-                ) : (
-                  <span className="text-sm font-medium" style={{ color: '#4A4A6A' }}>vs</span>
-                )}
-              </div>
+                </div>
 
-              <div className="flex items-center gap-2 flex-1 justify-end">
-                <span className="text-sm font-semibold text-right" style={{ color: bWon ? '#E8E8F0' : hasResult ? '#4A4A6A' : '#9090B8' }}>
-                  {pB?.name ?? (match.slotB.seed ? `Seed ${match.slotB.seed}` : 'TBD')}
-                </span>
-                <PlayerBadge playerId={match.slotB.playerId} size={28} />
+                <div className="flex-shrink-0 px-2 text-center sm:px-4">
+                  {hasResult ? (
+                    <span
+                      className={`font-orbitron text-base font-bold ${
+                        isFinal ? 'text-[#E977F5]' : 'text-[#3DE0FC]'
+                      }`}
+                    >
+                      {match.scoreA} – {match.scoreB}
+                      {match.wentToPenalties && (
+                        <span className="block text-[11px] font-semibold text-[#E977F5]">
+                          ({match.penaltyScoreA}–{match.penaltyScoreB} pens)
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="font-orbitron text-xs font-bold uppercase tracking-[0.14em] text-[#9fc6da]">
+                      vs
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
+                  <span
+                    className={`truncate text-right text-sm ${
+                      bWon
+                        ? 'font-bold text-white'
+                        : hasResult
+                        ? 'text-[#9fc6da]/60'
+                        : 'font-medium text-[#e1f0f8]'
+                    }`}
+                  >
+                    {pB?.name ?? (match.slotB.seed ? `Seed ${match.slotB.seed}` : 'TBD')}
+                  </span>
+                  <PlayerBadge
+                    playerId={match.slotB.playerId}
+                    size={28}
+                    dimmed={hasResult && !bWon}
+                  />
+                </div>
               </div>
             </div>
           );

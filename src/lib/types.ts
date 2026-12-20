@@ -1,19 +1,44 @@
+export type GroupId = 'sanctum' | 'apex' | 'zenith';
+export const GROUP_IDS: GroupId[] = ['sanctum', 'apex', 'zenith'];
+
+export interface PlayerRatings {
+  overall: number;
+  pac: number;
+  sho: number;
+  pas: number;
+  dri: number;
+  def: number;
+  phy: number;
+  provisional?: boolean;
+}
+
 export interface Player {
   id: string;
   name: string;
   club: string;
   badgeAsset: string;
   cardAsset: string;
-  group: 'sanctum' | 'apex';
+  avatarAsset?: string;
+  ratings?: PlayerRatings;
+  group: GroupId;
+}
+
+export interface SeriesGameScore {
+  scoreA: number;
+  scoreB: number;
 }
 
 export interface GroupMatch {
   id: string;
-  group: 'sanctum' | 'apex';
+  group: GroupId;
   playerAId: string;
   playerBId: string;
   scoreA: number | null;
   scoreB: number | null;
+  ruleLabel?: string;
+  ruleDescription?: string;
+  bestOf?: number;
+  seriesGames?: SeriesGameScore[];
 }
 
 export interface KnockoutSlot {
@@ -27,7 +52,7 @@ export type KnockoutMatchId = string;
 
 export interface KnockoutMatch {
   id: KnockoutMatchId;
-  round: 'quarterfinal' | 'semifinal' | 'final';
+  round: 'round-of-16' | 'quarterfinal' | 'semifinal' | 'final';
   label: string;
   slotA: KnockoutSlot;
   slotB: KnockoutSlot;
@@ -37,6 +62,10 @@ export interface KnockoutMatch {
   penaltyScoreA: number | null;
   penaltyScoreB: number | null;
   winnerId: string | null;
+  ruleLabel?: string;
+  ruleDescription?: string;
+  bestOf?: number;
+  seriesGames?: SeriesGameScore[];
 }
 
 export interface StandingsRow {
@@ -52,8 +81,21 @@ export interface StandingsRow {
   ppg: number;
 }
 
+export interface ExtraAward {
+  title: string;
+  recipientName: string;
+  recipientId?: string;
+  note?: string;
+}
+
 export interface TournamentConfig {
   selectedPlayerIds: string[];
+  season?: number;
+  name?: string;
+  locked?: boolean;
+  drawCeremonyCompleted?: boolean;
+  awardsCompleted?: boolean;
+  extraAwards?: ExtraAward[];
 }
 
 export interface TournamentState {
@@ -64,3 +106,17 @@ export interface TournamentState {
 }
 
 export type SeedMap = Record<number, string>; // seed number → playerId
+
+export interface ArchivedSeason {
+  season: number;
+  name?: string;
+  champion: {
+    id?: string;
+    name: string;
+    badgeAsset: string;
+  };
+  runnerUp: string;
+  finalScore: string;
+  archivedAt?: string;
+  state?: TournamentState;
+}

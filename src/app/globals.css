@@ -1,6 +1,21 @@
 @import "tailwindcss";
 
+:root {
+  --bg-deep: #031B36;
+  --surface: #153C6A;
+  --line: #2475AC;
+  --accent: #3DE0FC;
+  --muted: #733E85;
+  --hot: #E977F5;
+}
+
 @theme {
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-hot: var(--hot);
   --color-aegis-gold: #C9A227;
   --color-aegis-gold-bright: #FFD060;
   --color-aegis-gold-dim: #8B6914;
@@ -17,6 +32,77 @@
   --font-family-orbitron: var(--font-orbitron), sans-serif;
 }
 
+.home-shell {
+  background: var(--bg-deep);
+  color: #f2f8ff;
+}
+
+.home-stadium {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 30%;
+  background-image: linear-gradient(to bottom, rgba(3, 27, 54, 0.24), rgba(3, 27, 54, 0.52) 42%, var(--bg-deep) 100%), linear-gradient(to right, rgba(3, 27, 54, 0.24), transparent 60%, rgba(3, 27, 54, 0.3)), url('/home/stadium-night.jpg');
+  background-position: center, center, center 12%;
+  background-size: cover;
+  pointer-events: none;
+}
+
+.home-grass {
+  position: absolute;
+  inset: auto 0 0;
+  height: 37%;
+  background-image: linear-gradient(to bottom, var(--bg-deep), rgba(3, 27, 54, 0.25) 48%, rgba(3, 27, 54, 0.22)), url('/home/grass-close.jpg');
+  background-position: center, center 58%;
+  background-size: cover;
+  pointer-events: none;
+}
+
+.home-primary {
+  background: #e8f4ff;
+  color: var(--bg-deep);
+  box-shadow: 0 12px 32px rgba(1, 14, 31, 0.28);
+}
+
+.home-primary:focus-visible, .home-reel-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.home-card {
+  background: #1b3551;
+  border: 1px solid rgba(237, 247, 255, 0.32);
+  box-shadow: 0 16px 36px rgba(0, 10, 23, 0.45);
+}
+
+.home-card::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(to bottom, transparent, rgba(3, 27, 54, 0.94));
+  pointer-events: none;
+}
+
+.home-avatar {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  filter: drop-shadow(8px 15px 16px rgba(0, 10, 23, 0.4));
+}
+
+.home-avatar-back { left: -7%; width: 56%; height: 80%; z-index: 1; }
+.home-avatar-center { left: 17%; width: 59%; height: 100%; z-index: 3; }
+.home-avatar-front { left: 51%; width: 48%; height: 83%; z-index: 2; }
+
+@media (max-width: 1023px) {
+  .home-avatar-back { left: 0; width: 49%; height: 78%; }
+  .home-avatar-center { left: 21%; width: 58%; height: 100%; }
+  .home-avatar-front { left: 58%; width: 42%; height: 79%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-shell *, .home-shell *::before, .home-shell *::after { scroll-behavior: auto !important; transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -31,6 +117,20 @@
     color: #E8E8F0;
     font-family: var(--font-family-body);
     -webkit-font-smoothing: antialiased;
+  }
+
+  button, summary {
+    border: 0 !important;
+    outline: none !important;
+  }
+
+  button:focus, button:focus-visible, summary:focus, summary:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  a[class*="rounded-md"][class*="border"] {
+    border-color: transparent !important;
   }
 
   ::selection {
@@ -121,4 +221,35 @@
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
+}
+
+.shimmer-2 {
+  background: linear-gradient(
+    90deg,
+    rgba(21, 60, 106, 0.7) 25%,
+    rgba(36, 117, 172, 0.55) 50%,
+    rgba(21, 60, 106, 0.7) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+:focus, :focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.seed-orb {
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255,255,255,.2);
+  animation: seed-glaze 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes seed-glaze {
+  from { box-shadow: 0 0 6px rgba(255,255,255,.12); }
+  to { box-shadow: 0 0 16px rgba(255,255,255,.48); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seed-orb { animation: none; }
 }

@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useTournament } from '@/hooks/useTournament';
 import { getPlayer } from '@/lib/players';
+import PlayerLineupCard from '@/components/PlayerLineupCard';
+import AwardsNightModal from '@/components/ceremonies/AwardsNightModal';
 import confetti from 'canvas-confetti';
 
 const ChampionTrophyScene = dynamic(
@@ -26,16 +27,17 @@ function fireConfetti() {
     });
   }
 
-  fire(0.25, { spread: 26, startVelocity: 55, colors: ['#C9A227', '#FFD060', '#B8860B'] });
-  fire(0.2, { spread: 60, colors: ['#C9A227', '#FFD060', '#fff'] });
-  fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8, colors: ['#C9A227', '#E8D070', '#fff'] });
-  fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2, colors: ['#C9A227'] });
-  fire(0.1, { spread: 120, startVelocity: 45, colors: ['#C9A227', '#fff'] });
+  fire(0.25, { spread: 26, startVelocity: 55, colors: ['#3DE0FC', '#E977F5', '#e8f4ff'] });
+  fire(0.2, { spread: 60, colors: ['#3DE0FC', '#ffffff'] });
+  fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8, colors: ['#E977F5', '#3DE0FC', '#ffffff'] });
+  fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2, colors: ['#3DE0FC'] });
+  fire(0.1, { spread: 120, startVelocity: 45, colors: ['#E977F5', '#ffffff'] });
 }
 
 export default function ChampionPage() {
-  const { derived, hydrated } = useTournament();
+  const { state, derived, hydrated, hostMode, seasonNumber, markAwardsCompleted } = useTournament();
   const [showContent, setShowContent] = useState(false);
+  const [showAwards, setShowAwards] = useState(false);
   const confettiFired = useRef(false);
 
   const champion = derived.champion ? getPlayer(derived.champion) : null;
@@ -52,189 +54,153 @@ export default function ChampionPage() {
     }
   }, [hydrated, champion]);
 
-  // Loading state
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="shimmer w-32 h-8 rounded-lg" />
+      <div className="home-shell flex min-h-screen items-center justify-center">
+        <div className="shimmer-2 h-8 w-32 rounded-lg border border-[#2475AC]/40" />
       </div>
     );
   }
 
-  // No champion yet
   if (!champion) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-4" style={{ paddingTop: 64 }}>
-        <p className="text-2xl font-bold mb-4" style={{ color: '#4A4A6A', fontFamily: 'var(--font-rajdhani), sans-serif' }}>
-          No champion yet
-        </p>
-        <p className="text-sm mb-8" style={{ color: '#4A4A6A' }}>
-          The tournament final hasn&apos;t been played. Head to the bracket to enter scores.
-        </p>
-        <Link
-          href="/bracket"
-          className="px-8 py-3 rounded-xl font-bold tracking-wider text-sm"
-          style={{ background: 'linear-gradient(135deg, #C9A227, #B8860B)', color: '#080810', fontFamily: 'var(--font-rajdhani), sans-serif' }}
-        >
-          GO TO BRACKET
-        </Link>
+      <div className="home-shell flex min-h-screen flex-col items-center justify-center px-5 text-center">
+        <div className="max-w-md rounded-xl border border-[#557890] bg-[#0c2a49] px-6 py-10 shadow-[0_14px_28px_rgba(0,9,22,0.36)]">
+          <p className="text-xs font-bold uppercase tracking-[0.26em] text-[#9fc6da]">
+            The Aegis / Champion Stage
+          </p>
+          <h1 className="mt-3 font-orbitron text-2xl font-black uppercase text-white sm:text-3xl">
+            No champion yet
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#c7dce9]">
+            The tournament final hasn&apos;t been played. Head to the bracket to enter scores.
+          </p>
+          <Link
+            href="/bracket"
+            className="home-primary mt-6 inline-flex min-h-12 items-center justify-center rounded-md px-7 py-3 text-xs font-black uppercase tracking-[0.16em] transition-transform hover:translate-y-[-2px]"
+          >
+            Go to bracket <span className="ml-2 text-base" aria-hidden="true">↗</span>
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center relative overflow-hidden"
-      style={{
-        paddingTop: 64,
-        background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(201,162,39,0.07) 0%, var(--color-aegis-bg) 70%)',
-      }}
-    >
-      {/* Ambient glow */}
-      <div className="absolute inset-0 pointer-events-none">
+    <div className="home-shell relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-16 sm:px-8">
+      <div className="home-stadium !h-44 opacity-70" aria-hidden="true" />
+      {/* Palette-aware cyan & pink ambient glow */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div
-          className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(201,162,39,0.10) 0%, transparent 70%)', filter: 'blur(60px)' }}
+          className="absolute left-1/4 top-1/4 h-[420px] w-[420px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(61,224,252,0.14) 0%, transparent 70%)', filter: 'blur(60px)' }}
         />
         <div
-          className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(108,79,240,0.08) 0%, transparent 70%)', filter: 'blur(40px)' }}
+          className="absolute bottom-1/4 right-1/4 h-72 w-72 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(233,119,245,0.12) 0%, transparent 70%)', filter: 'blur(50px)' }}
         />
       </div>
 
-      {/* Main two-column layout — mirrors homepage Phase 1 */}
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-12 flex flex-col md:flex-row items-center justify-between gap-12">
-
-        {/* LEFT: 3D Trophy */}
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-10 md:flex-row md:gap-12">
+        {/* LEFT: 3D Gold Trophy with cyan & pink rim lighting */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.6 }}
+          initial={{ opacity: 0, scale: 0.7 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: 'spring', stiffness: 100, damping: 14, delay: 0.1 }}
-          className="w-full md:w-1/2 flex justify-center items-center"
-          style={{ height: 550, position: 'relative' }}
+          className="relative flex h-[380px] w-full items-center justify-center sm:h-[460px] md:h-[540px] md:w-1/2"
         >
-          <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-            <ChampionTrophyScene />
-          </div>
+          <ChampionTrophyScene />
         </motion.div>
 
         {/* RIGHT: Champion info */}
-        <div className="w-full md:w-1/2 flex flex-col justify-center text-left">
-
-          {/* Eyebrow label */}
+        <div className="flex w-full flex-col justify-center text-center md:w-1/2 md:text-left">
           <motion.p
-            initial={{ opacity: 0, x: 40 }}
+            initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2, duration: 0.7 }}
-            className="text-xs tracking-widest font-orbitron font-semibold mb-3"
-            style={{ color: '#4A4A6A', letterSpacing: '0.4em' }}
+            transition={{ delay: 0.2, duration: 0.6 }}
+            className="mb-2 text-xs font-bold uppercase tracking-[0.32em] text-[#E977F5]"
           >
-            ⚡ THE AEGIS CHAMPION ⚡
+            The Aegis / Champion
           </motion.p>
 
-          {/* CHAMPION heading */}
           <motion.h1
-            initial={{ opacity: 0, x: 40 }}
+            initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3, duration: 0.7 }}
-            className="text-7xl font-black tracking-wider gold-gradient font-orbitron uppercase mb-8 leading-none"
-            style={{ letterSpacing: '0.05em' }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+            className="mb-8 font-orbitron text-[clamp(2.5rem,6vw,4.5rem)] font-black uppercase leading-none text-white"
           >
-            CHAMPION
+            Champion
           </motion.h1>
 
-          {/* Player card + name + buttons — revealed after confetti */}
           <AnimatePresence>
             {showContent && (
               <motion.div
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 150, damping: 18 }}
-                className="flex flex-col gap-6"
+                className="flex flex-col items-center gap-6 md:items-start"
               >
-                {/* Card + name side by side */}
-                <div className="flex items-center gap-6">
-                  {/* Player card */}
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.1, type: 'spring', stiffness: 200, damping: 18 }}
-                    className="relative rounded-2xl overflow-hidden glow-gold flex-shrink-0"
-                    style={{ width: 160, height: 213, border: '2px solid rgba(201,162,39,0.6)' }}
-                  >
-                    <Image
-                      src={champion.cardAsset}
-                      alt={champion.name}
-                      fill
-                      className="object-cover"
-                      sizes="160px"
-                    />
-                  </motion.div>
+                <div className="flex flex-col items-center gap-5 sm:flex-row">
+                  <div className="w-[155px] shrink-0">
+                    <PlayerLineupCard player={champion} selected />
+                  </div>
 
-                  {/* Name block */}
-                  <div className="flex flex-col gap-1">
-                    <motion.h2
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-                      className="text-4xl font-black tracking-widest font-orbitron"
-                      style={{
-                        background: 'linear-gradient(135deg, #C9A227, #FFD060, #B8860B)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        backgroundClip: 'text',
-                      }}
+                  <div className="flex flex-col gap-1.5 text-center sm:text-left">
+                    <Link
+                      href={`/players/${champion.id}`}
+                      className="font-orbitron text-3xl font-black uppercase tracking-wide text-white transition-colors hover:text-[#3DE0FC] sm:text-4xl"
                     >
                       {champion.name}
-                    </motion.h2>
-                    <motion.p
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.35 }}
-                      className="text-xs tracking-widest font-orbitron font-semibold"
-                      style={{ color: '#4A4A6A', letterSpacing: '0.3em' }}
-                    >
-                      AEGIS CHAMPION 2026
-                    </motion.p>
+                    </Link>
+                    <p className="text-xs font-bold uppercase tracking-[0.26em] text-[#3DE0FC]">
+                      Aegis Champion · Season {String(seasonNumber).padStart(2, '0')}
+                    </p>
                   </div>
                 </div>
 
-                {/* Action buttons */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.45 }}
-                  className="flex gap-3"
-                >
+                <div className="flex flex-wrap justify-center gap-3 md:justify-start">
+                  <button
+                    type="button"
+                    onClick={() => setShowAwards(true)}
+                    disabled={!hostMode}
+                    className="home-primary inline-flex min-h-12 items-center justify-center rounded-md px-6 py-3 text-xs font-black uppercase tracking-[0.14em] transition-transform hover:translate-y-[-2px] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Continue · Awards Night ↗
+                  </button>
                   <Link
                     href="/bracket"
-                    className="px-6 py-3 rounded-xl text-sm font-bold tracking-widest font-orbitron transition-all"
-                    style={{
-                      background: 'linear-gradient(135deg, #C9A227, #FFD060, #B8860B)',
-                      color: '#080810',
-                      boxShadow: '0 0 30px rgba(201,162,39,0.35)',
-                      letterSpacing: '0.12em',
-                    }}
+                    className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#557890] bg-[#0d2c4c] px-6 py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#e1f0f8] transition-colors hover:border-[#3DE0FC] hover:text-white"
                   >
-                    VIEW BRACKET
+                    View bracket
                   </Link>
                   <Link
                     href="/table"
-                    className="px-6 py-3 rounded-xl text-sm font-semibold tracking-wide transition-all"
-                    style={{
-                      background: 'rgba(201,162,39,0.1)',
-                      border: '1px solid rgba(201,162,39,0.3)',
-                      color: 'var(--color-aegis-gold)',
-                    }}
+                    className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#557890] bg-[#0d2c4c] px-6 py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#e1f0f8] transition-colors hover:border-[#3DE0FC] hover:text-white"
                   >
-                    Final Standings
+                    Final standings
                   </Link>
-                </motion.div>
+                  <Link
+                    href="/stats"
+                    className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#557890] bg-[#0d2c4c] px-6 py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#e1f0f8] transition-colors hover:border-[#E977F5] hover:text-white"
+                  >
+                    Season stats
+                  </Link>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
+
+      <AwardsNightModal
+        open={hostMode && showAwards}
+        state={state}
+        championId={champion.id}
+        onComplete={() => {
+          setShowAwards(false);
+          markAwardsCompleted();
+        }}
+      />
     </div>
   );
 }

@@ -1,296 +1,207 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { PLAYERS } from '@/lib/players';
+import PlayerLineupCard from '@/components/PlayerLineupCard';
 import { useSound } from '@/components/SoundProvider';
+import { generateKnockoutMatchesForPlayerCount } from '@/lib/tournament';
+import { loadDiscardedBackup } from '@/lib/storage';
+import { loadArchivedSeasons } from '@/lib/archive';
+
+const MIN_PLAYERS = 6;
 
 interface PlayerSelectScreenProps {
   onConfirm: (selectedIds: string[]) => void;
+  onRestoreBackup?: () => boolean;
 }
 
-export default function PlayerSelectScreen({ onConfirm }: PlayerSelectScreenProps) {
-  const [selected, setSelected] = useState<Set<string>>(new Set(PLAYERS.map((p) => p.id)));
+export default function PlayerSelectScreen({
+  onConfirm,
+  onRestoreBackup,
+}: PlayerSelectScreenProps) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(PLAYERS.map((player) => player.id)));
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [backupMatchesCount, setBackupMatchesCount] = useState<number | null>(null);
+  const [nextSeason, setNextSeason] = useState(2);
   const { playSound } = useSound();
 
-  const toggle = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const archived = loadArchivedSeasons();
+      const maxArchived = archived.reduce((max, s) => Math.max(max, s.season), 1);
+      setNextSeason(Math.max(2, maxArchived + 1));
+
+      const backup = loadDiscardedBackup();
+      if (backup) {
+        const played =
+          backup.groupMatches.filter((m) => m.scoreA !== null && m.scoreB !== null).length +
+          backup.knockoutMatches.filter((m) => m.winnerId !== null).length;
+        setBackupMatchesCount(played);
       }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const ready = selected.size >= MIN_PLAYERS;
+  const baseGroupSize = Math.floor(selected.size / 3);
+  const groupSizes = Array.from({ length: 3 }, (_, index) => baseGroupSize + (index < selected.size % 3 ? 1 : 0));
+  const groupFixtures = groupSizes.reduce((total, size) => total + (size * (size - 1)) / 2, 0);
+  const knockoutFixtures = ready ? generateKnockoutMatchesForPlayerCount(selected.size).length : 0;
+  const absentPlayers = PLAYERS.filter((p) => !selected.has(p.id));
+
+  function toggle(playerId: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(playerId)) next.delete(playerId);
+      else next.add(playerId);
       return next;
     });
-  };
+  }
 
-  const toggleAll = () => {
-    if (selected.size === PLAYERS.length) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(PLAYERS.map((p) => p.id)));
-    }
-  };
-
-  const canDeploy = selected.size >= 2;
-
-  // Preview group split
-  const selectedPlayers = PLAYERS.filter((p) => selected.has(p.id));
-  const half = Math.ceil(selectedPlayers.length / 2);
-  const sanctumPreview = selectedPlayers.slice(0, half);
-  const apexPreview = selectedPlayers.slice(half);
-
-  // Determine format label
-  const formatLabel = () => {
-    const n = selected.size;
-    if (n >= 5) return `4 QF → 2 SF → Final`;
-    if (n >= 3) return `2 SF → Final`;
-    if (n === 2) return `Direct Final`;
-    return '—';
-  };
+  function handleConfirmDraw() {
+    playSound('player-select-submit');
+    setConfirmOpen(false);
+    onConfirm(PLAYERS.filter((player) => selected.has(player.id)).map((player) => player.id));
+  }
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 py-20"
-      style={{ paddingTop: 96 }}
-    >
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="text-center mb-10"
-      >
-        <p className="text-xs tracking-widest mb-2" style={{ color: '#4A4A6A', letterSpacing: '0.25em' }}>
-          TOURNAMENT SETUP
-        </p>
-        <h1
-          className="text-5xl font-black tracking-widest gold-gradient mb-3"
-          style={{ fontFamily: 'var(--font-orbitron), var(--font-rajdhani), sans-serif' }}
-        >
-          SELECT PLAYERS
-        </h1>
-        <p className="text-sm" style={{ color: '#6060A0' }}>
-          Choose who is present today. Groups will be assigned automatically.
-        </p>
-      </motion.div>
+    <div className="home-shell min-h-screen pb-24 pt-16">
+      <header className="relative isolate overflow-hidden border-b border-[#496f86]">
+        <div className="home-stadium !h-full" aria-hidden="true" />
+        <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 pb-12 pt-16 sm:px-8 sm:pb-16">
+          <div className="relative z-10 max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.28em] text-[#a5ccdf]">
+              The Aegis / Season {String(nextSeason).padStart(2, '0')}
+            </p>
+            <h1 className="mt-3 font-orbitron text-[clamp(2.3rem,7vw,5rem)] font-black uppercase leading-[1.06] text-white">
+              Select the squad
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#d5e7f0] sm:text-base">
+              Choose who is here today, then draw the selected challengers into three groups.
+            </p>
+          </div>
+          <div className="relative hidden h-48 w-48 shrink-0 sm:block lg:h-56 lg:w-56" aria-hidden="true">
+            <Image src="/home/soccer-cutout.png" alt="" fill className="object-contain drop-shadow-[0_18px_24px_rgba(0,11,26,0.38)]" sizes="224px" />
+          </div>
+        </div>
+      </header>
 
-      {/* Player Grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.5 }}
-        className="w-full max-w-4xl"
-      >
-        {/* Select All toggle */}
-        <div className="flex items-center justify-between mb-4 px-1">
-          <button
-            onClick={toggleAll}
-            className="text-xs font-semibold tracking-wider transition-colors"
-            style={{ color: selected.size === PLAYERS.length ? 'var(--color-aegis-gold)' : '#6060A0' }}
-          >
-            {selected.size === PLAYERS.length ? '✓ ALL SELECTED' : 'SELECT ALL'}
-          </button>
-          <span className="text-xs font-bold" style={{ color: '#6060A0' }}>
-            <span style={{ color: 'var(--color-aegis-gold)' }}>{selected.size}</span> / {PLAYERS.length} players
-          </span>
+      <div className="mx-auto max-w-7xl px-5 pt-9 sm:px-8">
+        {backupMatchesCount !== null && onRestoreBackup && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3DE0FC]/55 bg-[#0d2c4c] px-4 py-3 text-xs">
+            <span className="text-[#e1f0f8]">
+              A previous tournament snapshot ({backupMatchesCount} {backupMatchesCount === 1 ? 'match' : 'matches'} played) was saved before reset.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (onRestoreBackup()) setBackupMatchesCount(null);
+              }}
+              className="rounded-md border border-[#3DE0FC]/60 bg-[#153C6A] px-3.5 py-1.5 font-bold uppercase tracking-[0.12em] text-[#3DE0FC] hover:bg-[#153C6A]/80"
+            >
+              Restore Previous Tournament
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#557890] pb-5">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.23em] text-[#9fc6da]">Meet the challengers</p>
+            <h2 className="mt-2 font-orbitron text-2xl font-black uppercase text-white sm:text-3xl">The full lineup</h2>
+          </div>
+          <p className="rounded-full border border-[#7799ac] bg-[#0d2c4c] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#e1f0f8]" aria-live="polite">
+            {selected.size} / {PLAYERS.length} ready
+          </p>
         </div>
 
-        {/* Player Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {PLAYERS.map((player, i) => {
+        <p className="mt-5 text-sm text-[#b8d0e0]">
+          Tap a card to mark a player in or out. At least {MIN_PLAYERS} players are needed for three groups.
+        </p>
+        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 xl:grid-cols-7">
+          {PLAYERS.map((player) => {
             const isSelected = selected.has(player.id);
-            // Determine dynamic group assignment for preview
-            const idx = selectedPlayers.findIndex((p) => p.id === player.id);
-            const dynamicGroup = idx === -1 ? null : idx < half ? 'sanctum' : 'apex';
-            const groupColor = dynamicGroup === 'sanctum' ? 'var(--color-sanctum)' : dynamicGroup === 'apex' ? 'var(--color-apex)' : 'transparent';
-
             return (
-              <motion.button
+              <button
                 key={player.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.1 + i * 0.05 }}
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={`${player.name}, ${isSelected ? 'selected' : 'not selected'}`}
                 onClick={() => toggle(player.id)}
-                className="relative rounded-2xl overflow-hidden transition-all duration-200 text-left"
-                style={{
-                  border: isSelected
-                    ? `2px solid ${groupColor === 'transparent' ? 'rgba(201,162,39,0.6)' : groupColor}`
-                    : '2px solid rgba(30,30,53,0.8)',
-                  background: isSelected
-                    ? 'rgba(14,14,26,0.95)'
-                    : 'rgba(8,8,16,0.6)',
-                  opacity: isSelected ? 1 : 0.4,
-                  transform: isSelected ? 'scale(1)' : 'scale(0.97)',
-                }}
+                className={`min-w-0 rounded-xl text-left outline-offset-4 transition-opacity focus-visible:outline-2 focus-visible:outline-[#3de0fc] ${
+                  isSelected ? 'opacity-100' : 'opacity-55 hover:opacity-80'
+                }`}
               >
-                {/* Player card image */}
-                <div className="relative w-full" style={{ aspectRatio: '3/4' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={player.cardAsset}
-                    alt={player.name}
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Dark overlay when unselected */}
-                  {!isSelected && (
-                    <div
-                      className="absolute inset-0"
-                      style={{ background: 'rgba(8,8,16,0.5)' }}
-                    />
-                  )}
-
-                  {/* Checkmark */}
-                  <div
-                    className="absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center transition-all"
-                    style={{
-                      background: isSelected ? groupColor === 'transparent' ? 'var(--color-aegis-gold)' : groupColor : 'rgba(30,30,53,0.8)',
-                      border: isSelected ? 'none' : '1px solid rgba(74,74,106,0.5)',
-                    }}
-                  >
-                    <AnimatePresence>
-                      {isSelected && (
-                        <motion.span
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          exit={{ scale: 0 }}
-                          className="text-xs font-bold text-black"
-                        >
-                          ✓
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  {/* Group badge */}
-                  {isSelected && dynamicGroup && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-bold"
-                      style={{
-                        background: groupColor,
-                        color: '#080810',
-                        fontSize: '0.6rem',
-                        letterSpacing: '0.05em',
-                      }}
-                    >
-                      {dynamicGroup === 'sanctum' ? 'SANCTUM' : 'APEX'}
-                    </motion.div>
-                  )}
-                </div>
-
-                {/* Name footer */}
-                <div
-                  className="px-3 py-2"
-                  style={{ borderTop: `1px solid ${isSelected ? groupColor : 'rgba(30,30,53,0.8)'}` }}
-                >
-                  <p
-                    className="text-xs font-bold tracking-wide truncate"
-                    style={{ color: isSelected ? '#E8E8F0' : '#4A4A6A' }}
-                  >
-                    {player.name}
-                  </p>
-                </div>
-              </motion.button>
+                <PlayerLineupCard player={player} selected={isSelected} />
+              </button>
             );
           })}
         </div>
-      </motion.div>
 
-      {/* Group Preview Panel */}
-      <AnimatePresence>
-        {canDeploy && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="w-full max-w-4xl mt-8 rounded-2xl p-5"
-            style={{ background: 'var(--color-aegis-card)', border: '1px solid rgba(201,162,39,0.15)' }}
+        <div className="mt-12 grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div className="rounded-xl border border-[#557890] bg-[#0d2c4c] px-5 py-5">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9fc6da]">The draw ahead</p>
+            <p className="mt-2 text-sm leading-relaxed text-white">
+              {ready
+                ? `Three groups of ${groupSizes.join(', ')}. ${groupFixtures} group fixtures. All ${selected.size} selected players reach The Tribunal for ${knockoutFixtures} knockout matches.`
+                : `Select at least ${MIN_PLAYERS} players to see the draw format.`}
+            </p>
+            <p className="mt-2 text-xs text-[#aac7d8]">Groups are drawn when you lock in the squad.</p>
+          </div>
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => setConfirmOpen(true)}
+            className="home-primary min-h-14 rounded-md px-8 py-4 text-xs font-black uppercase tracking-[0.15em] transition-transform enabled:hover:translate-y-[-2px] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <div className="flex items-center gap-3 mb-4">
-              <p className="text-xs font-bold tracking-widest" style={{ color: '#4A4A6A' }}>
-                GROUP PREVIEW
-              </p>
-              <div className="flex-1 h-px" style={{ background: 'rgba(30,30,53,0.8)' }} />
-              <span
-                className="text-xs px-3 py-1 rounded-full font-semibold"
-                style={{ background: 'rgba(201,162,39,0.1)', color: 'var(--color-aegis-gold)', border: '1px solid rgba(201,162,39,0.2)' }}
-              >
-                Format: {formatLabel()}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              {/* Group Sanctum */}
-              <div>
-                <p className="text-xs font-bold tracking-widest mb-2" style={{ color: 'var(--color-sanctum)' }}>
-                  GROUP SANCTUM ({sanctumPreview.length})
-                </p>
-                <div className="space-y-1">
-                  {sanctumPreview.map((p) => (
-                    <div key={p.id} className="flex items-center gap-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.badgeAsset} alt={p.name} className="w-5 h-5 rounded-full object-cover" />
-                      <span className="text-xs" style={{ color: '#9090B8' }}>{p.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              {/* Group Apex */}
-              <div>
-                <p className="text-xs font-bold tracking-widest mb-2" style={{ color: 'var(--color-apex)' }}>
-                  GROUP APEX ({apexPreview.length})
-                </p>
-                <div className="space-y-1">
-                  {apexPreview.map((p) => (
-                    <div key={p.id} className="flex items-center gap-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.badgeAsset} alt={p.name} className="w-5 h-5 rounded-full object-cover" />
-                      <span className="text-xs" style={{ color: '#9090B8' }}>{p.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {ready ? `Start tournament · ${selected.size} players` : `Select at least ${MIN_PLAYERS} players`}
+          </button>
+        </div>
+      </div>
 
-      {/* Deploy Button */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="mt-8 flex flex-col items-center gap-3"
-      >
-        {!canDeploy && (
-          <p className="text-xs" style={{ color: '#4A4A6A' }}>
-            Select at least 2 players to start the tournament
-          </p>
-        )}
-        <motion.button
-          whileHover={canDeploy ? { scale: 1.03 } : {}}
-          whileTap={canDeploy ? { scale: 0.97 } : {}}
-          onClick={() => { if (canDeploy) { playSound('player-select-submit'); onConfirm(Array.from(selected)); } }}
-          disabled={!canDeploy}
-          className="px-12 py-4 rounded-xl font-black tracking-widest text-sm transition-all"
-          style={{
-            fontFamily: 'var(--font-orbitron), sans-serif',
-            background: canDeploy
-              ? 'linear-gradient(135deg, #C9A227, #B8860B)'
-              : 'rgba(30,30,53,0.6)',
-            color: canDeploy ? '#080810' : '#4A4A6A',
-            cursor: canDeploy ? 'pointer' : 'not-allowed',
-            border: canDeploy ? 'none' : '1px solid rgba(74,74,106,0.3)',
-            boxShadow: canDeploy ? '0 0 24px rgba(201,162,39,0.35)' : 'none',
-          }}
+      {/* Squad Lock-In Confirmation Modal */}
+      {confirmOpen && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#031B36]/85 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm tournament squad"
         >
-          {canDeploy
-            ? `⚡ DEPLOY TOURNAMENT — ${selected.size} PLAYERS`
-            : 'SELECT PLAYERS TO CONTINUE'}
-        </motion.button>
-      </motion.div>
+          <div className="w-full max-w-md rounded-2xl border border-[#557890] bg-[#0c2a49] p-6 shadow-[0_20px_50px_rgba(0,9,22,0.65)]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#3DE0FC]">
+              Season {nextSeason} · Lock In Squad
+            </p>
+            <h2 className="mt-2 font-orbitron text-xl font-black uppercase text-white">
+              Ready to draw {selected.size} players?
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#c7dce9]">
+              This will randomly draw 3 groups ({groupSizes.join(', ')}) and generate {groupFixtures} group matches + {knockoutFixtures} knockout matches.
+            </p>
+            {absentPlayers.length > 0 && (
+              <p className="mt-3 rounded-lg border border-[#2475AC]/60 bg-[#031B36]/60 px-3 py-2 text-xs text-[#9fc6da]">
+                Absent ({absentPlayers.length}):{' '}
+                <span className="text-white">{absentPlayers.map((p) => p.name).join(', ')}</span>
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDraw}
+                className="home-primary rounded-md px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em]"
+              >
+                Lock In & Draw ↗
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

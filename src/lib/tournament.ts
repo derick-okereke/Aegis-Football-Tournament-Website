@@ -1,6 +1,9 @@
 import {
   GroupMatch,
+  GROUP_IDS,
+  GroupId,
   KnockoutMatch,
+  KnockoutSlot,
   Player,
   SeedMap,
   StandingsRow,
@@ -9,10 +12,7 @@ import {
 
 // ─── Group Match Generation ─────────────────────────────────────────────────
 
-function generateRoundRobin(
-  players: Player[],
-  group: 'sanctum' | 'apex'
-): GroupMatch[] {
+function generateRoundRobin(players: Player[], group: GroupId): GroupMatch[] {
   const matches: GroupMatch[] = [];
   let idx = 1;
   for (let i = 0; i < players.length; i++) {
@@ -31,16 +31,16 @@ function generateRoundRobin(
 }
 
 export function generateGroupMatchesForPlayers(players: Player[]): GroupMatch[] {
-  const sanctumPlayers = players.filter((p) => p.group === 'sanctum');
-  const apexPlayers = players.filter((p) => p.group === 'apex');
-  return [
-    ...generateRoundRobin(sanctumPlayers, 'sanctum'),
-    ...generateRoundRobin(apexPlayers, 'apex'),
-  ];
+  return GROUP_IDS.flatMap((group) => generateRoundRobin(players.filter((player) => player.group === group), group));
+}
+
+function makeKnockoutMatch(id: string, round: KnockoutMatch['round'], label: string, slotA: KnockoutSlot, slotB: KnockoutSlot): KnockoutMatch {
+  return { id, round, label, slotA, slotB, scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null };
 }
 
 // ─── Knockout Match Generation (flexible bracket based on player count) ──────
 //
+// 14 players → 6 Round of 16 (top two seeds bye) → 4 QF → 2 SF → Final
 // 8 players  → 4 QF → 2 SF → Final
 // 5-7 players → 4 QF → 2 SF → Final  (some seeds are byes if odd totals)
 // 4 players  → 2 SF → Final (group stage 2+2, winners go straight to SF)
@@ -51,6 +51,47 @@ export function generateGroupMatchesForPlayers(players: Player[]): GroupMatch[] 
 
 export function generateKnockoutMatchesForPlayerCount(totalPlayers: number): KnockoutMatch[] {
   switch (totalPlayers) {
+    case 13:
+    case 12:
+    case 11:
+    case 10:
+    case 9: {
+      // Fill a 16-seed tree. Missing seeds receive a bye into their quarterfinal.
+      const seedPairs = [[1, 16], [8, 9], [5, 12], [4, 13], [3, 14], [6, 11], [7, 10], [2, 15]];
+      const firstRound: KnockoutMatch[] = [];
+      const quarterSlots = seedPairs.map(([high, low], index): KnockoutSlot => {
+        if (low > totalPlayers) return { seed: high, playerId: null };
+        const id = `r16-${index + 1}`;
+        firstRound.push(makeKnockoutMatch(id, 'round-of-16', `Round of 16 ${index + 1}`, { seed: high, playerId: null }, { seed: low, playerId: null }));
+        return { sourceMatchId: id, playerId: null };
+      });
+      const quarters = Array.from({ length: 4 }, (_, index) =>
+        makeKnockoutMatch(`qf${index + 1}`, 'quarterfinal', `Quarter Final ${index + 1}`, quarterSlots[index * 2], quarterSlots[index * 2 + 1]),
+      );
+      return [
+        ...firstRound,
+        ...quarters,
+        makeKnockoutMatch('sf1', 'semifinal', 'Semi Final 1', { sourceMatchId: 'qf1', playerId: null }, { sourceMatchId: 'qf2', playerId: null }),
+        makeKnockoutMatch('sf2', 'semifinal', 'Semi Final 2', { sourceMatchId: 'qf3', playerId: null }, { sourceMatchId: 'qf4', playerId: null }),
+        makeKnockoutMatch('final', 'final', 'The Aegis Championship', { sourceMatchId: 'sf1', playerId: null }, { sourceMatchId: 'sf2', playerId: null }),
+      ];
+    }
+    case 14:
+      return [
+        makeKnockoutMatch('r16-1', 'round-of-16', 'Round of 16 · 1', { seed: 8, playerId: null }, { seed: 9, playerId: null }),
+        makeKnockoutMatch('r16-2', 'round-of-16', 'Round of 16 · 2', { seed: 5, playerId: null }, { seed: 12, playerId: null }),
+        makeKnockoutMatch('r16-3', 'round-of-16', 'Round of 16 · 3', { seed: 4, playerId: null }, { seed: 13, playerId: null }),
+        makeKnockoutMatch('r16-4', 'round-of-16', 'Round of 16 · 4', { seed: 6, playerId: null }, { seed: 11, playerId: null }),
+        makeKnockoutMatch('r16-5', 'round-of-16', 'Round of 16 · 5', { seed: 3, playerId: null }, { seed: 14, playerId: null }),
+        makeKnockoutMatch('r16-6', 'round-of-16', 'Round of 16 · 6', { seed: 7, playerId: null }, { seed: 10, playerId: null }),
+        makeKnockoutMatch('qf1', 'quarterfinal', 'Quarter Final 1', { seed: 1, playerId: null }, { sourceMatchId: 'r16-1', playerId: null }),
+        makeKnockoutMatch('qf2', 'quarterfinal', 'Quarter Final 2', { sourceMatchId: 'r16-2', playerId: null }, { sourceMatchId: 'r16-3', playerId: null }),
+        makeKnockoutMatch('qf3', 'quarterfinal', 'Quarter Final 3', { sourceMatchId: 'r16-4', playerId: null }, { sourceMatchId: 'r16-5', playerId: null }),
+        makeKnockoutMatch('qf4', 'quarterfinal', 'Quarter Final 4', { seed: 2, playerId: null }, { sourceMatchId: 'r16-6', playerId: null }),
+        makeKnockoutMatch('sf1', 'semifinal', 'Semi Final 1', { sourceMatchId: 'qf1', playerId: null }, { sourceMatchId: 'qf2', playerId: null }),
+        makeKnockoutMatch('sf2', 'semifinal', 'Semi Final 2', { sourceMatchId: 'qf3', playerId: null }, { sourceMatchId: 'qf4', playerId: null }),
+        makeKnockoutMatch('final', 'final', 'The Aegis Championship', { sourceMatchId: 'sf1', playerId: null }, { sourceMatchId: 'sf2', playerId: null }),
+      ];
     case 8:
       return [
         {
@@ -91,31 +132,31 @@ export function generateKnockoutMatchesForPlayerCount(totalPlayers: number): Kno
       ];
 
     case 7:
-      // Seed 1 gets a BYE directly to Semi Final 1
+      // Preserve the original seven-player Tribunal wiring from the 1.0 spec.
       return [
         {
           id: 'qf1', round: 'quarterfinal', label: 'Quarter Final 1',
-          slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
-          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
-        },
-        {
-          id: 'qf2', round: 'quarterfinal', label: 'Quarter Final 2',
           slotA: { seed: 2, playerId: null }, slotB: { seed: 7, playerId: null },
           scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
         },
         {
-          id: 'qf3', round: 'quarterfinal', label: 'Quarter Final 3',
+          id: 'qf2', round: 'quarterfinal', label: 'Quarter Final 2',
           slotA: { seed: 3, playerId: null }, slotB: { seed: 6, playerId: null },
           scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
         },
         {
+          id: 'qf3', round: 'quarterfinal', label: 'Quarter Final 3',
+          slotA: { seed: 4, playerId: null }, slotB: { seed: 5, playerId: null },
+          scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
+        },
+        {
           id: 'sf1', round: 'semifinal', label: 'Semi Final 1',
-          slotA: { seed: 1, playerId: null }, slotB: { sourceMatchId: 'qf1', playerId: null },
+          slotA: { seed: 1, playerId: null }, slotB: { sourceMatchId: 'qf3', playerId: null },
           scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
         },
         {
           id: 'sf2', round: 'semifinal', label: 'Semi Final 2',
-          slotA: { sourceMatchId: 'qf2', playerId: null }, slotB: { sourceMatchId: 'qf3', playerId: null },
+          slotA: { sourceMatchId: 'qf1', playerId: null }, slotB: { sourceMatchId: 'qf2', playerId: null },
           scoreA: null, scoreB: null, wentToPenalties: false, penaltyScoreA: null, penaltyScoreB: null, winnerId: null,
         },
         {
@@ -300,21 +341,8 @@ export function computeStandings(
 
 // ─── Seeding ────────────────────────────────────────────────────────────────
 
-function crossGroupCompare(
-  a: StandingsRow,
-  b: StandingsRow
-): 'a' | 'b' | 'tie' {
-  if (a.ppg > b.ppg) return 'a';
-  if (b.ppg > a.ppg) return 'b';
-  if (a.gd > b.gd) return 'a';
-  if (b.gd > a.gd) return 'b';
-  if (a.gf > b.gf) return 'a';
-  if (b.gf > a.gf) return 'b';
-  return 'tie';
-}
-
 function groupAllComplete(
-  group: 'sanctum' | 'apex',
+  group: GroupId,
   matches: GroupMatch[]
 ): boolean {
   const groupMatches = matches.filter((m) => m.group === group);
@@ -324,44 +352,27 @@ function groupAllComplete(
 
 export function computeSeeding(state: TournamentState): SeedMap | null {
   const { players, groupMatches } = state;
+  const activeGroups = GROUP_IDS.filter((group) => players.some((player) => player.group === group));
+  if (activeGroups.some((group) => !groupAllComplete(group, groupMatches))) return null;
 
-  if (!groupAllComplete('sanctum', groupMatches) || !groupAllComplete('apex', groupMatches)) {
-    return null;
-  }
-
-  const sanctumPlayers = players.filter((p) => p.group === 'sanctum').map((p) => p.id);
-  const apexPlayers = players.filter((p) => p.group === 'apex').map((p) => p.id);
-
-  // For 1-player group: only that player to seed
-  const sanctumStandings = computeStandings(sanctumPlayers, groupMatches.filter((m) => m.group === 'sanctum'));
-  const apexStandings = computeStandings(apexPlayers, groupMatches.filter((m) => m.group === 'apex'));
-
+  const standings = activeGroups.map((group) => computeStandings(
+    players.filter((player) => player.group === group).map((player) => player.id),
+    groupMatches.filter((match) => match.group === group),
+  ));
+  const maxPositions = Math.max(0, ...standings.map((rows) => rows.length));
   const seedMap: SeedMap = {};
-  const maxPositions = Math.max(sanctumStandings.length, apexStandings.length);
+  let seed = 1;
 
-  // Interleave: for each rank position, compare the player from each group
-  for (let pos = 0; pos < maxPositions; pos++) {
-    const s = sanctumStandings[pos];
-    const a = apexStandings[pos];
-    const higherSeed = pos * 2 + 1; // 1, 3, 5, 7
-    const lowerSeed = pos * 2 + 2;  // 2, 4, 6, 8
-
-    if (s && a) {
-      const result = crossGroupCompare(s, a);
-      if (result === 'b') {
-        seedMap[higherSeed] = a.playerId;
-        seedMap[lowerSeed] = s.playerId;
-      } else {
-        seedMap[higherSeed] = s.playerId;
-        seedMap[lowerSeed] = a.playerId;
-      }
-    } else if (s) {
-      seedMap[higherSeed] = s.playerId;
-    } else if (a) {
-      seedMap[higherSeed] = a.playerId;
-    }
+  // Preserve the 1.0 placement-first seeding rule while supporting three groups.
+  for (let position = 0; position < maxPositions; position++) {
+    const peers = standings.flatMap((rows) => rows[position] ? [rows[position]] : []);
+    peers.sort((a, b) => {
+      const aRate = a.mp ? a.pts / a.mp : 0;
+      const bRate = b.mp ? b.pts / b.mp : 0;
+      return bRate - aRate || b.gd - a.gd || b.gf - a.gf || a.playerId.localeCompare(b.playerId);
+    });
+    for (const row of peers) seedMap[seed++] = row.playerId;
   }
-
   return seedMap;
 }
 
@@ -407,18 +418,22 @@ function resolveSlot(
 export function deriveFullState(state: TournamentState): {
   sanctumStandings: StandingsRow[];
   apexStandings: StandingsRow[];
+  zenithStandings: StandingsRow[];
   seedMap: SeedMap | null;
   resolvedKnockout: KnockoutMatch[];
   champion: string | null;
 } {
   const sanctumPlayers = state.players.filter((p) => p.group === 'sanctum').map((p) => p.id);
   const apexPlayers = state.players.filter((p) => p.group === 'apex').map((p) => p.id);
+  const zenithPlayers = state.players.filter((p) => p.group === 'zenith').map((p) => p.id);
 
   const sanctumMatches = state.groupMatches.filter((m) => m.group === 'sanctum');
   const apexMatches = state.groupMatches.filter((m) => m.group === 'apex');
+  const zenithMatches = state.groupMatches.filter((m) => m.group === 'zenith');
 
   const sanctumStandings = computeStandings(sanctumPlayers, sanctumMatches);
   const apexStandings = computeStandings(apexPlayers, apexMatches);
+  const zenithStandings = computeStandings(zenithPlayers, zenithMatches);
 
   const seedMap = computeSeeding(state);
   const resolvedKnockout = resolveKnockoutSlots(state.knockoutMatches, seedMap);
@@ -426,5 +441,5 @@ export function deriveFullState(state: TournamentState): {
   const finalMatch = resolvedKnockout.find((m) => m.id === 'final');
   const champion = finalMatch?.winnerId ?? null;
 
-  return { sanctumStandings, apexStandings, seedMap, resolvedKnockout, champion };
+  return { sanctumStandings, apexStandings, zenithStandings, seedMap, resolvedKnockout, champion };
 }

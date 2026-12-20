@@ -26,7 +26,7 @@ export default function PlayerBadge({
   if (!player) {
     return (
       <div
-        className="rounded-full shimmer flex-shrink-0"
+        className="shimmer-2 flex-shrink-0 rounded-full border border-[#2475AC]/40"
         style={{ width: size, height: size }}
       />
     );
@@ -36,24 +36,23 @@ export default function PlayerBadge({
     <motion.div
       layout
       layoutId={layoutId}
-      animate={{ opacity: dimmed ? 0.35 : 1, filter: dimmed ? 'saturate(0)' : 'saturate(1)' }}
+      animate={{ opacity: dimmed ? 0.42 : 1, filter: dimmed ? 'saturate(0.2)' : 'saturate(1)' }}
       transition={{ duration: 0.4 }}
-      className="flex flex-col items-center gap-1 flex-shrink-0"
+      className="flex flex-shrink-0 flex-col items-center gap-1"
     >
       {seed !== undefined && (
         <span
-          className="text-xs font-bold tracking-wider"
-          style={{ color: 'var(--color-aegis-gold)', fontFamily: 'var(--font-rajdhani), sans-serif' }}
+          className="font-orbitron text-[10px] font-bold tracking-wider text-[#3DE0FC]"
         >
           S{seed}
         </span>
       )}
       <div
-        className="relative rounded-full overflow-hidden transition-all duration-300"
+        className="relative overflow-hidden rounded-full bg-[#031B36] transition-all duration-300"
         style={{
           width: size,
           height: size,
-          boxShadow: `0 0 0 2px ${dimmed ? 'rgba(74,74,106,0.5)' : 'rgba(201,162,39,0.4)'}`,
+          boxShadow: `0 0 0 2px ${dimmed ? 'rgba(115, 62, 133, 0.55)' : 'rgba(125, 181, 204, 0.7)'}`,
         }}
       >
         <Image
@@ -66,8 +65,8 @@ export default function PlayerBadge({
       </div>
       {showName && (
         <span
-          className="text-xs font-semibold text-center leading-tight"
-          style={{ color: dimmed ? '#4A4A6A' : '#E8E8F0', maxWidth: size + 24 }}
+          className="text-center text-xs font-semibold leading-tight"
+          style={{ color: dimmed ? '#9fc6da' : '#f2f8ff', maxWidth: size + 24 }}
         >
           {player.name}
         </span>
