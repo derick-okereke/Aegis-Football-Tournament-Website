@@ -25,6 +25,26 @@ export function loadArchivedSeasons(): ArchivedSeason[] {
   }
 }
 
+/** Loads shared completed seasons from Supabase and merges older browser archives. */
+export async function loadAvailableArchivedSeasons(): Promise<ArchivedSeason[]> {
+  const local = loadArchivedSeasons();
+  try {
+    const response = await fetch('/api/archive', { cache: 'no-store' });
+    if (!response.ok) return local;
+    const payload = await response.json() as { seasons?: Array<{ season: number; state: TournamentState }> };
+    const shared = (payload.seasons ?? []).flatMap(({ season, state }) => {
+      const archived = buildArchivedSeasonFromState(state, season);
+      return archived ? [archived] : [];
+    });
+    const bySeason = new Map<number, ArchivedSeason>();
+    for (const entry of local) bySeason.set(entry.season, entry);
+    for (const entry of shared) bySeason.set(entry.season, entry);
+    return [...bySeason.values()].sort((a, b) => a.season - b.season);
+  } catch {
+    return local;
+  }
+}
+
 export function saveArchivedSeasons(seasons: ArchivedSeason[]): void {
   if (typeof window === 'undefined') return;
   try {

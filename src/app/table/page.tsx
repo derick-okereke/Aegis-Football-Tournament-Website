@@ -10,7 +10,7 @@ import {
   hasSeasonOneLocalSave,
   importSeasonFromJson,
   importSeasonOneFromLocalStorage,
-  loadArchivedSeasons,
+  loadAvailableArchivedSeasons,
 } from '@/lib/archive';
 import { StandingsTable, KnockoutList } from '@/components/table/StandingsTable';
 import NextUpBanner from '@/components/bracket/NextUpBanner';
@@ -31,7 +31,7 @@ export default function TablePage() {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setSelectedSeason(seasonNumber);
-      setArchivedSeasons(loadArchivedSeasons());
+      void loadAvailableArchivedSeasons().then(setArchivedSeasons);
       setHasS1Local(hasSeasonOneLocalSave());
     });
     return () => cancelAnimationFrame(frame);
@@ -59,7 +59,7 @@ export default function TablePage() {
   function handleImportS1Local() {
     const imported = importSeasonOneFromLocalStorage();
     if (imported) {
-      setArchivedSeasons(loadArchivedSeasons());
+      void loadAvailableArchivedSeasons().then(setArchivedSeasons);
       setSelectedSeason(1);
       setArchiveNotice('Season 1 imported into the archive.');
     } else {
@@ -74,7 +74,7 @@ export default function TablePage() {
     reader.onload = () => {
       const result = importSeasonFromJson(String(reader.result ?? ''), 1);
       if (result) {
-        setArchivedSeasons(loadArchivedSeasons());
+        void loadAvailableArchivedSeasons().then(setArchivedSeasons);
         setSelectedSeason(result.season);
         setArchiveNotice(`Season ${result.season} imported from JSON.`);
       } else {
@@ -87,7 +87,7 @@ export default function TablePage() {
 
   function handleArchiveCurrent() {
     lockAndArchiveSeason();
-    setArchivedSeasons(loadArchivedSeasons());
+    void loadAvailableArchivedSeasons().then(setArchivedSeasons);
     setArchiveNotice(`Season ${seasonNumber} locked & archived to Hall of Champions.`);
   }
 

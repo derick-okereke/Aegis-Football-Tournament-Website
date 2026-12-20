@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { getPlayer } from '@/lib/players';
 import { useTournament } from '@/hooks/useTournament';
-import { loadArchivedSeasons } from '@/lib/archive';
+import { loadAvailableArchivedSeasons } from '@/lib/archive';
 import { computePlayerCareer } from '@/lib/stats';
 import { ArchivedSeason, TournamentState } from '@/lib/types';
 import PlayerLineupCard from '@/components/PlayerLineupCard';
@@ -22,7 +22,7 @@ export default function PlayerProfilePage({
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setArchivedSeasons(loadArchivedSeasons());
+      void loadAvailableArchivedSeasons().then(setArchivedSeasons);
     });
     return () => cancelAnimationFrame(frame);
   }, []);

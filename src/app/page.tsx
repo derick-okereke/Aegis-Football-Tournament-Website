@@ -9,6 +9,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import { useSound } from '@/components/SoundProvider';
 import { PLAYERS } from '@/lib/players';
 import PlayerLineupCard from '@/components/PlayerLineupCard';
+import { loadAvailableArchivedSeasons } from '@/lib/archive';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -40,21 +41,7 @@ export default function HomePage() {
     const updateMotion = () => setReducedMotion(media.matches);
     const frame = requestAnimationFrame(() => {
       updateMotion();
-      try {
-        const archiveJson = localStorage.getItem('aegis-season-archive');
-        const parsed: unknown = archiveJson ? JSON.parse(archiveJson) : [];
-        if (Array.isArray(parsed)) {
-          setArchive(parsed.filter((season): season is ArchivedSeason =>
-            typeof season?.season === 'number' &&
-            typeof season?.champion?.name === 'string' &&
-            typeof season?.champion?.badgeAsset === 'string' &&
-            typeof season?.runnerUp === 'string' &&
-            typeof season?.finalScore === 'string'
-          ));
-        }
-      } catch {
-        setArchive([]);
-      }
+      void loadAvailableArchivedSeasons().then(setArchive);
     });
     media.addEventListener('change', updateMotion);
     return () => {

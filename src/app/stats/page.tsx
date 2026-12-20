@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { useTournament } from '@/hooks/useTournament';
 import { getPlayer } from '@/lib/players';
 import { ArchivedSeason } from '@/lib/types';
-import { loadArchivedSeasons } from '@/lib/archive';
+import { loadAvailableArchivedSeasons } from '@/lib/archive';
 import { computeSeasonStats } from '@/lib/stats';
 import PlayerBadge from '@/components/PlayerBadge';
 import SeasonSelector from '@/components/SeasonSelector';
@@ -20,7 +20,7 @@ export default function StatsPage() {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setSelectedSeason(seasonNumber);
-      setArchivedSeasons(loadArchivedSeasons());
+      void loadAvailableArchivedSeasons().then(setArchivedSeasons);
     });
     return () => cancelAnimationFrame(frame);
   }, [seasonNumber]);

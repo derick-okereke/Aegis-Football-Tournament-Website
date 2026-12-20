@@ -7,7 +7,7 @@ import PlayerLineupCard from '@/components/PlayerLineupCard';
 import { useSound } from '@/components/SoundProvider';
 import { generateKnockoutMatchesForPlayerCount } from '@/lib/tournament';
 import { loadDiscardedBackup } from '@/lib/storage';
-import { loadArchivedSeasons } from '@/lib/archive';
+import { loadAvailableArchivedSeasons } from '@/lib/archive';
 
 const MIN_PLAYERS = 6;
 
@@ -28,7 +28,8 @@ export default function PlayerSelectScreen({
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const archived = loadArchivedSeasons();
+      void (async () => {
+      const archived = await loadAvailableArchivedSeasons();
       const maxArchived = archived.reduce((max, s) => Math.max(max, s.season), 1);
       setNextSeason(Math.max(2, maxArchived + 1));
 
@@ -39,6 +40,7 @@ export default function PlayerSelectScreen({
           backup.knockoutMatches.filter((m) => m.winnerId !== null).length;
         setBackupMatchesCount(played);
       }
+      })();
     });
     return () => cancelAnimationFrame(frame);
   }, []);

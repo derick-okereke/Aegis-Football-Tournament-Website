@@ -11,7 +11,7 @@ import {
   clearDiscardedBackup,
 } from '@/lib/storage';
 import { deriveFullState } from '@/lib/tournament';
-import { buildArchivedSeasonFromState, loadArchivedSeasons, upsertArchivedSeason } from '@/lib/archive';
+import { buildArchivedSeasonFromState, loadAvailableArchivedSeasons, upsertArchivedSeason } from '@/lib/archive';
 import { getSupabaseClient } from '@/lib/supabase';
 import { getHostToken, HOST_EVENT, setHostToken } from '@/lib/host';
 
@@ -211,8 +211,8 @@ export function useTournament() {
   /**
    * Rebuild the entire tournament from a new player selection.
    */
-  const configureTournament = useCallback((selectedIds: string[]) => {
-    const archived = loadArchivedSeasons();
+  const configureTournament = useCallback(async (selectedIds: string[]) => {
+    const archived = await loadAvailableArchivedSeasons();
     const maxArchived = archived.reduce((max, s) => Math.max(max, s.season), 1);
     const nextSeason = Math.max(2, maxArchived + 1);
     const newState = createStateFromSelection(selectedIds, nextSeason);
@@ -291,9 +291,27 @@ export function useTournament() {
     [updateKnockoutMatch]
   );
 
-  const reset = useCallback((saveBackup = false) => {
-    setState((prev) => resetState(saveBackup ? prev : undefined));
-  }, []);
+  const reset = useCallback(async (saveBackup = false) => {
+    if (!hostMode) return false;
+    const season = state.config.season ?? 2;
+    const token = getHostToken();
+    if (!token) return false;
+    try {
+      const response = await fetch('/api/host/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset', token, id: `season-${season}`, season, version: versionRef.current }) });
+      if (!response.ok) { setLiveStatus(response.status === 409 ? 'error' : 'reconnecting'); return false; }
+      localStorage.removeItem(pendingKey(season));
+      versionRef.current = 0;
+      remoteReadyRef.current = true;
+      suppressWriteRef.current = true;
+      lastStateRef.current = '';
+      setState((prev) => resetState(saveBackup ? prev : undefined));
+      setLiveStatus('live');
+      return true;
+    } catch {
+      setLiveStatus('reconnecting');
+      return false;
+    }
+  }, [hostMode, state.config.season]);
 
   const restoreDiscardedBackup = useCallback(() => {
     const backup = loadDiscardedBackup();
