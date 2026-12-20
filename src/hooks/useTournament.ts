@@ -34,6 +34,11 @@ export function useTournament() {
   const lastStateRef = useRef('');
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const remoteReadyRef = useRef(false);
+  const stateRef = useRef(state);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     hostRef.current = hostMode;
@@ -92,6 +97,16 @@ export function useTournament() {
       if (!alive) return;
       if (error) { setLiveStatus('reconnecting'); remoteReadyRef.current = true; setSyncPulse((pulse) => pulse + 1); return; }
       if (data?.state) {
+        // A host can confirm a new draw while this initial read is still in flight.
+        // Never let the older remote snapshot replace that freshly configured state.
+        const localState = stateRef.current;
+        if (getHostToken() && (localState.config.season ?? 2) === season && localState.config.selectedPlayerIds.length >= 2 && !localState.config.locked) {
+          versionRef.current = data.version;
+          remoteReadyRef.current = true;
+          lastStateRef.current = JSON.stringify(data.state);
+          setSyncPulse((pulse) => pulse + 1);
+          return;
+        }
         versionRef.current = data.version;
         const pendingRaw = getHostToken() ? localStorage.getItem(pendingKey(season)) : null;
         if (pendingRaw) {
@@ -129,6 +144,8 @@ export function useTournament() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments', filter: `id=eq.${id}` }, (payload) => {
         const row = payload.new as { state?: TournamentState; version?: number };
         if (!row.state) return;
+        const localState = stateRef.current;
+        if (hostRef.current && (localState.config.season ?? 2) === season && localState.config.selectedPlayerIds.length >= 2 && !localState.config.locked && row.version !== versionRef.current + 1) return;
         if (hostRef.current && row.version === versionRef.current + 1) {
           versionRef.current = row.version;
           lastStateRef.current = JSON.stringify(row.state);
