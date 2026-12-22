@@ -82,6 +82,21 @@
   pointer-events: none;
 }
 
+@keyframes home-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-96px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.home-hero-enter {
+  animation: home-hero-enter 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 .home-avatar {
   position: absolute;
   bottom: 0;
