@@ -82,30 +82,11 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const musicRef = useRef<Howl | null>(null);
   const currentTrackRef = useRef<MusicTrack | null>(null);
 
-  // Load mute preference from localStorage
-  useEffect(() => {
-    const stored = localStorage.getItem(MUTE_KEY);
-    const isMuted = stored === 'true';
-    Howler.mute(isMuted);
-    const frame = requestAnimationFrame(() => setMuted(isMuted));
+  const sfxLoadedRef = useRef(false);
 
-    // Global click listener to unlock AudioContext on first user interaction
-    const unlockAudio = () => {
-      if (Howler.ctx && Howler.ctx.state === 'suspended') {
-        Howler.ctx.resume();
-      }
-    };
-    window.addEventListener('click', unlockAudio, { once: true });
-    window.addEventListener('keydown', unlockAudio, { once: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('click', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
-    };
-  }, []);
-
-  // Preload SFX sounds
-  useEffect(() => {
+  const ensureSfxLoaded = useCallback(() => {
+    if (sfxLoadedRef.current) return;
+    sfxLoadedRef.current = true;
     sfxRef.current = {
       'major-button': new Howl({
         src: ['/sounds/major-buttons-chime.wav'],
@@ -118,11 +99,31 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
         volume: 0.75,
       }),
     };
+  }, []);
 
+  // Load mute preference from localStorage and defer SFX preloading until first interaction
+  useEffect(() => {
+    const stored = localStorage.getItem(MUTE_KEY);
+    const isMuted = stored === 'true';
+    Howler.mute(isMuted);
+    const frame = requestAnimationFrame(() => setMuted(isMuted));
+
+    // Global click/keydown listener to unlock AudioContext and preload SFX on first user interaction
+    const unlockAudio = () => {
+      if (Howler.ctx && Howler.ctx.state === 'suspended') {
+        Howler.ctx.resume();
+      }
+      ensureSfxLoaded();
+    };
+    window.addEventListener('click', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
     return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('click', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
       Object.values(sfxRef.current).forEach((h) => h?.unload());
     };
-  }, []);
+  }, [ensureSfxLoaded]);
 
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
@@ -139,6 +140,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       if (Howler.ctx && Howler.ctx.state === 'suspended') {
         Howler.ctx.resume();
       }
+      ensureSfxLoaded();
       const howl = sfxRef.current[name];
       if (howl) {
         howl.play();
@@ -146,7 +148,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
         playSynthStinger(name);
       }
     },
-    [muted]
+    [muted, ensureSfxLoaded]
   );
 
   const playMusic = useCallback((track: MusicTrack) => {
@@ -174,6 +176,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
 
     const howl = new Howl({
       src: [srcMap[track]],
+      html5: true,
       loop: isLoop,
       volume: 0,
       autoplay: true,

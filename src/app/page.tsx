@@ -22,9 +22,9 @@ type ArchivedSeason = {
 };
 
 const HERO_PLAYERS = [
-  { image: '/home/player-sky.png', className: 'home-avatar-back', delay: 0.05 },
-  { image: '/home/player-red.png', className: 'home-avatar-front', delay: 0.2 },
-  { image: '/home/player-blue.png', className: 'home-avatar-center', delay: 0.34 },
+  { image: '/home/player-sky.webp', className: 'home-avatar-back', delay: 0.05 },
+  { image: '/home/player-red.webp', className: 'home-avatar-front', delay: 0.2 },
+  { image: '/home/player-blue.webp', className: 'home-avatar-center', delay: 0.34 },
 ];
 
 export default function HomePage() {
@@ -97,14 +97,14 @@ export default function HomePage() {
 
             <div className="relative z-20 flex flex-col justify-center px-6 pb-4 pt-2 text-center sm:px-10 lg:pr-[min(6vw,100px)] lg:text-left">
               <div className="mx-auto w-fit lg:mx-0">
-                <Image src="/aegis-logo.png" alt="The Aegis tournament logo" width={112} height={112} priority className="h-16 w-16 object-contain sm:h-24 sm:w-24 lg:h-28 lg:w-28" />
+                <Image src="/aegis-logo.webp" alt="The Aegis tournament logo" width={112} height={112} priority className="h-16 w-16 object-contain sm:h-24 sm:w-24 lg:h-28 lg:w-28" />
               </div>
               <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.3em] text-[#91c5e1] sm:mt-5">The Aegis / Season 02</p>
               <h1 className="mt-2 font-orbitron text-[clamp(2.5rem,5.2vw,5.3rem)] font-black uppercase leading-[1.04] tracking-[-0.045em] text-white sm:mt-3">A new season.<br /><span className="text-[#b7d8eb]">A new fight.</span></h1>
               <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#d2e2ed] sm:mt-5 sm:text-base lg:mx-0">{PLAYERS.length} challengers. One trophy. Every moment earned on the pitch.</p>
               <div className="mx-auto mt-3 flex w-fit items-center gap-3 sm:mt-5 lg:mx-0">
                 <div className="relative h-14 w-11 shrink-0 sm:h-20 sm:w-16" aria-hidden="true">
-                  <Image src="/home/ball-net.png" alt="" fill className="object-contain" sizes="64px" />
+                  <Image src="/home/ball-net.webp" alt="" fill className="object-contain" sizes="64px" />
                 </div>
                 <p className="border-l border-[#7b9cb4] pl-3 text-left text-[10px] font-semibold uppercase leading-relaxed tracking-[0.17em] text-[#a9c4d5]">Football.<br />Friends.<br />The final whistle.</p>
               </div>

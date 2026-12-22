@@ -28,6 +28,7 @@ export default function Nav() {
     pathname.startsWith('/players/');
 
   useEffect(() => {
+    if (!showNav) return;
     const client = getSupabaseClient();
     const handleOffline = () => setLive(false);
     const handleOnline = () => setLive(false);
@@ -38,7 +39,7 @@ export default function Nav() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => {})
       .subscribe((status) => setLive(status === 'SUBSCRIBED'));
     return () => { window.removeEventListener('offline', handleOffline); window.removeEventListener('online', handleOnline); void client.removeChannel(channel); };
-  }, []);
+  }, [showNav]);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -60,7 +61,7 @@ export default function Nav() {
           <div className="relative h-9 w-9 flex-shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/aegis-logo.png"
+              src="/aegis-logo.webp"
               alt="The Aegis"
               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110"
             />

@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   description:
     'Follow The Aegis tournament: meet the challengers, track the bracket, and see who becomes champion.',
   icons: {
-    icon: '/aegis-logo.png',
+    icon: '/aegis-logo.webp',
   },
 };
 

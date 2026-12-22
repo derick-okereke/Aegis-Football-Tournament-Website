@@ -85,7 +85,7 @@ export function buildArchivedSeasonFromState(
     champion: {
       id: winnerId,
       name: championPlayer?.name ?? winnerId,
-      badgeAsset: championPlayer?.badgeAsset ?? '/aegis-logo.png',
+      badgeAsset: championPlayer?.badgeAsset ?? '/aegis-logo.webp',
     },
     runnerUp: runnerUpPlayer?.name ?? loserId ?? 'TBD',
     finalScore,
