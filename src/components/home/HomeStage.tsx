@@ -26,7 +26,6 @@ const HERO_PLAYERS = [
 export default function HomeStage() {
   const { playSound } = useSound();
   const containerRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>('hero');
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -45,16 +44,12 @@ export default function HomeStage() {
   useEffect(() => {
     if (reducedMotion) return;
     const ctx = gsap.context(() => {
-      gsap.timeline({
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          pin: stageRef.current,
-          scrub: 0.55,
-          onUpdate: ({ progress }) => setPhase(progress < 0.35 ? 'hero' : progress < 0.7 ? 'players' : 'enter'),
-        },
-      }).to({}, { duration: 1 });
+      ScrollTrigger.create({
+        trigger: containerRef.current,
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: ({ progress }) => setPhase(progress < 0.35 ? 'hero' : progress < 0.7 ? 'players' : 'enter'),
+      });
     }, containerRef);
     return () => ctx.revert();
   }, [reducedMotion]);
@@ -67,7 +62,7 @@ export default function HomeStage() {
 
   return (
     <div ref={containerRef} className={reducedMotion ? '' : 'h-[300vh]'}>
-      <div ref={stageRef} className={`relative overflow-hidden ${reducedMotion ? '' : 'h-[100svh]'}`}>
+      <div className={`overflow-hidden ${reducedMotion ? 'relative' : 'sticky top-0 h-[100svh]'}`}>
         <section
           className={`${reducedMotion ? 'relative' : 'absolute inset-0'} grid min-h-[100svh] grid-rows-[42svh_1fr] overflow-hidden transition-opacity duration-300 lg:grid-cols-[55%_45%] lg:grid-rows-1 ${show('hero') ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
           aria-label="The Aegis Season 2"
