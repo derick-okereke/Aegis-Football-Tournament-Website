@@ -16,6 +16,17 @@ import { getSupabaseClient } from '@/lib/supabase';
 import { getHostToken, HOST_EVENT, setHostToken } from '@/lib/host';
 
 const pendingKey = (season: number) => `aegis-pending-live-season-${season}`;
+const pendingResetKey = (season: number) => `aegis-pending-reset-season-${season}`;
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export function useTournament() {
   const [state, setState] = useState<TournamentState>(() => ({
@@ -33,6 +44,7 @@ export function useTournament() {
   const suppressWriteRef = useRef(false);
   const lastStateRef = useRef('');
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingResetInFlightRef = useRef(false);
   const remoteReadyRef = useRef(false);
   const stateRef = useRef(state);
 
@@ -96,6 +108,57 @@ export function useTournament() {
       const { data, error } = await supabase.from('tournaments').select('state,version').eq('id', id).maybeSingle();
       if (!alive) return;
       if (error) { setLiveStatus('reconnecting'); remoteReadyRef.current = true; setSyncPulse((pulse) => pulse + 1); return; }
+      const token = getHostToken();
+      const pendingResetVersion = token ? localStorage.getItem(pendingResetKey(season)) : null;
+      if (pendingResetVersion !== null && !pendingResetInFlightRef.current) {
+        if (data?.state) {
+          pendingResetInFlightRef.current = true;
+          try {
+            const targetVersion = pendingResetVersion === '0' ? data.version : Number(pendingResetVersion);
+            const res = await fetchWithTimeout('/api/host/update', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'reset', token, id, season, version: Number.isFinite(targetVersion) ? targetVersion : data.version }),
+            }, 5000);
+            if (res.status === 401) {
+              setHostToken(null);
+              setLiveStatus('error');
+              remoteReadyRef.current = true;
+              return;
+            }
+            if (res.status === 409) {
+              localStorage.removeItem(pendingResetKey(season));
+              versionRef.current = data.version;
+              suppressWriteRef.current = true;
+              lastStateRef.current = JSON.stringify(data.state);
+              saveState(data.state as TournamentState);
+              setState(data.state as TournamentState);
+              setLiveStatus('error');
+              remoteReadyRef.current = true;
+              return;
+            }
+            if (!res.ok) {
+              setLiveStatus('reconnecting');
+              remoteReadyRef.current = true;
+              return;
+            }
+            localStorage.removeItem(pendingResetKey(season));
+          } catch {
+            setLiveStatus('reconnecting');
+            remoteReadyRef.current = true;
+            return;
+          } finally {
+            pendingResetInFlightRef.current = false;
+          }
+        } else {
+          localStorage.removeItem(pendingResetKey(season));
+        }
+        versionRef.current = 0;
+        lastStateRef.current = '';
+        remoteReadyRef.current = true;
+        setLiveStatus('live');
+        return;
+      }
       if (data?.state) {
         // A host can confirm a new draw while this initial read is still in flight.
         // Never let the older remote snapshot replace that freshly configured state.
@@ -176,8 +239,9 @@ export function useTournament() {
 
   useEffect(() => {
     if (!hydrated || !hostMode || !remoteReadyRef.current) return;
-    const serialized = JSON.stringify(state);
     if (suppressWriteRef.current) { suppressWriteRef.current = false; return; }
+    if (state.config.selectedPlayerIds.length < 2) return;
+    const serialized = JSON.stringify(state);
     if (serialized === lastStateRef.current) return;
     const token = getHostToken();
     if (!token) return;
@@ -186,10 +250,10 @@ export function useTournament() {
     writeQueueRef.current = writeQueueRef.current.then(async () => {
       if (serialized === lastStateRef.current) return;
       try {
-        const response = await fetch('/api/host/update', {
+        const response = await fetchWithTimeout('/api/host/update', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'update', token, id: `season-${season}`, season, state: snapshot, version: versionRef.current }),
-        });
+        }, 8000);
         const result = await response.json();
         if (response.status === 401) { setHostToken(null); localStorage.setItem(pendingKey(season), JSON.stringify({ state: snapshot, version: versionRef.current })); setLiveStatus('error'); return; }
         if (!response.ok) { localStorage.setItem(pendingKey(season), JSON.stringify({ state: snapshot, version: versionRef.current })); setLiveStatus(response.status === 409 ? 'error' : 'reconnecting'); return; }
@@ -217,6 +281,8 @@ export function useTournament() {
     const nextSeason = Math.max(2, maxArchived + 1);
     const newState = createStateFromSelection(selectedIds, nextSeason);
     clearDiscardedBackup();
+    localStorage.removeItem(pendingKey(nextSeason));
+    localStorage.removeItem(pendingResetKey(nextSeason));
     // A new season needs a fresh remote subscription before the write effect runs.
     // Reset these refs so stale callbacks from the previous season cannot suppress
     // or overwrite the newly drawn state.
@@ -291,32 +357,91 @@ export function useTournament() {
     [updateKnockoutMatch]
   );
 
-  const reset = useCallback(async (saveBackup = false) => {
-    if (!hostMode) return false;
+  const reset = useCallback(async (saveBackup = false): Promise<{ ok: boolean; error?: string }> => {
+    if (!hostMode) return { ok: false, error: 'Host mode is required to reset the tournament.' };
     const season = state.config.season ?? 2;
     const token = getHostToken();
-    if (!token) return false;
-    try {
-      const response = await fetch('/api/host/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset', token, id: `season-${season}`, season, version: versionRef.current }) });
-      if (!response.ok) { setLiveStatus(response.status === 409 ? 'error' : 'reconnecting'); return false; }
+    if (!token) return { ok: false, error: 'Host session expired. Enter the PIN again.' };
+
+    const supabase = getSupabaseClient();
+    const applyLocalReset = (pendingVersion: string | null) => {
       localStorage.removeItem(pendingKey(season));
+      if (pendingVersion !== null && supabase) {
+        localStorage.setItem(pendingResetKey(season), pendingVersion);
+      } else {
+        localStorage.removeItem(pendingResetKey(season));
+      }
       versionRef.current = 0;
       remoteReadyRef.current = true;
-      suppressWriteRef.current = true;
+      suppressWriteRef.current = false;
       lastStateRef.current = '';
-      setState((prev) => resetState(saveBackup ? prev : undefined));
-      setLiveStatus('live');
-      return true;
-    } catch {
-      setLiveStatus('reconnecting');
-      return false;
+      setState((prev) => resetState(saveBackup ? prev : undefined, season));
+    };
+
+    if (!supabase || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      applyLocalReset(supabase ? String(versionRef.current) : null);
+      setLiveStatus(supabase ? 'reconnecting' : 'offline');
+      return { ok: true };
     }
+
+    // Let any in-flight update finish briefly so versionRef matches the server before resetting.
+    await Promise.race([
+      writeQueueRef.current.catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]);
+
+    try {
+      const response = await fetchWithTimeout('/api/host/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reset', token, id: `season-${season}`, season, version: versionRef.current }),
+      }, 5000);
+      if (response.status === 401) {
+        setHostToken(null);
+        setLiveStatus('error');
+        return { ok: false, error: 'Host session expired. Enter the PIN again.' };
+      }
+      if (response.status === 409) {
+        setLiveStatus('error');
+        return { ok: false, error: 'Another device updated this tournament. Load the latest version before resetting.' };
+      }
+      if (!response.ok) {
+        applyLocalReset(String(versionRef.current));
+        setLiveStatus('reconnecting');
+        return { ok: true };
+      }
+      applyLocalReset(null);
+      setLiveStatus('live');
+      return { ok: true };
+    } catch {
+      applyLocalReset(String(versionRef.current));
+      setLiveStatus('reconnecting');
+      return { ok: true };
+    }
+  }, [hostMode, state.config.season]);
+
+  const startNextSeason = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!hostMode) return { ok: false, error: 'Host mode is required to start the next season.' };
+    const nextSeason = (state.config.season ?? 2) + 1;
+    await Promise.race([
+      writeQueueRef.current.catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]);
+    versionRef.current = 0;
+    remoteReadyRef.current = false;
+    suppressWriteRef.current = false;
+    lastStateRef.current = '';
+    setState(resetState(undefined, nextSeason));
+    return { ok: true };
   }, [hostMode, state.config.season]);
 
   const restoreDiscardedBackup = useCallback(() => {
     const backup = loadDiscardedBackup();
     if (!backup) return false;
+    const backupSeason = backup.config.season ?? 2;
+    localStorage.removeItem(pendingResetKey(backupSeason));
     clearDiscardedBackup();
+    lastStateRef.current = '';
     setState(backup);
     return true;
   }, []);
@@ -368,6 +493,7 @@ export function useTournament() {
     updateKnockoutMatch,
     resetKnockoutMatch,
     reset,
+    startNextSeason,
     restoreDiscardedBackup,
     lockAndArchiveSeason,
     markDrawCeremonyCompleted,

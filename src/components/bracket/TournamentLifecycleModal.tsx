@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { TournamentState } from '@/lib/types';
 import { getPlayer } from '@/lib/players';
 
@@ -11,7 +12,8 @@ interface TournamentLifecycleModalProps {
   isLocked: boolean;
   onClose: () => void;
   onLockAndArchive: () => void;
-  onDiscardAndReset: (saveBackup: boolean) => void;
+  onDiscardAndReset: (saveBackup: boolean) => Promise<string | null>;
+  onStartNextSeason: () => Promise<string | null>;
 }
 
 export default function TournamentLifecycleModal({
@@ -23,7 +25,11 @@ export default function TournamentLifecycleModal({
   onClose,
   onLockAndArchive,
   onDiscardAndReset,
+  onStartNextSeason,
 }: TournamentLifecycleModalProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   if (!open) return null;
 
   const matchesPlayed =
@@ -32,7 +38,26 @@ export default function TournamentLifecycleModal({
 
   const championName = championId ? getPlayer(championId)?.name ?? championId : null;
 
+  function handleClose() {
+    if (busy) return;
+    setError(null);
+    onClose();
+  }
+
+  async function triggerAction(action: () => Promise<string | null>) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const err = await action();
+      if (err) setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function handleDownloadAndReset() {
+    if (busy) return;
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -40,7 +65,7 @@ export default function TournamentLifecycleModal({
     link.download = `aegis-season-${seasonNumber}-backup.json`;
     link.click();
     URL.revokeObjectURL(url);
-    onDiscardAndReset(true);
+    void triggerAction(() => onDiscardAndReset(true));
   }
 
   return (
@@ -62,20 +87,23 @@ export default function TournamentLifecycleModal({
             <p className="mt-3 text-sm leading-relaxed text-[#c7dce9]">
               Season {seasonNumber} is safely locked in the Hall of Champions. Starting a new season opens squad selection for Season {seasonNumber + 1}.
             </p>
+            {error && <p role="alert" className="mt-3 text-xs font-semibold text-[#E977F5]">{error}</p>}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white"
+                disabled={busy}
+                onClick={handleClose}
+                className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => onDiscardAndReset(false)}
-                className="home-primary rounded-md px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em]"
+                disabled={busy}
+                onClick={() => void triggerAction(onStartNextSeason)}
+                className="home-primary rounded-md px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em] disabled:opacity-50"
               >
-                Start Season {seasonNumber + 1} ↗
+                {busy ? 'Opening…' : `Start Season ${seasonNumber + 1} ↗`}
               </button>
             </div>
           </>
@@ -90,26 +118,30 @@ export default function TournamentLifecycleModal({
             <p className="mt-3 text-sm leading-relaxed text-[#c7dce9]">
               Locking in Season {seasonNumber} saves the final result to the Hall of Champions and freezes scores against accidental edits. Or you can discard this run without archiving.
             </p>
+            {error && <p role="alert" className="mt-3 text-xs font-semibold text-[#E977F5]">{error}</p>}
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
+                disabled={busy}
                 onClick={onLockAndArchive}
-                className="home-primary w-full rounded-md px-5 py-3 text-xs font-black uppercase tracking-[0.14em]"
+                className="home-primary w-full rounded-md px-5 py-3 text-xs font-black uppercase tracking-[0.14em] disabled:opacity-50"
               >
                 Lock In & Archive to Hall of Champions
               </button>
               <div className="flex flex-wrap justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => onDiscardAndReset(true)}
-                  className="rounded-md border border-[#E977F5]/60 bg-[#0d2c4c] px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#E977F5] hover:bg-[#153C6A]"
+                  disabled={busy}
+                  onClick={() => void triggerAction(() => onDiscardAndReset(true))}
+                  className="rounded-md border border-[#E977F5]/60 bg-[#0d2c4c] px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#E977F5] hover:bg-[#153C6A] disabled:opacity-50"
                 >
-                  Discard Without Archiving
+                  {busy ? 'Resetting…' : 'Discard Without Archiving'}
                 </button>
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white"
+                  disabled={busy}
+                  onClick={handleClose}
+                  className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -127,27 +159,31 @@ export default function TournamentLifecycleModal({
             <p className="mt-3 text-sm leading-relaxed text-[#c7dce9]">
               Changing players mid-tournament clears the current bracket and group scores. Download a JSON backup first or keep playing.
             </p>
+            {error && <p role="alert" className="mt-3 text-xs font-semibold text-[#E977F5]">{error}</p>}
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={onClose}
-                className="home-primary w-full rounded-md px-5 py-3 text-xs font-black uppercase tracking-[0.14em]"
+                disabled={busy}
+                onClick={handleClose}
+                className="home-primary w-full rounded-md px-5 py-3 text-xs font-black uppercase tracking-[0.14em] disabled:opacity-50"
               >
                 Cancel · Keep Tournament
               </button>
               <button
                 type="button"
+                disabled={busy}
                 onClick={handleDownloadAndReset}
-                  className="w-full rounded-md bg-[#CA2A30] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-[#ad2028]"
+                className="w-full rounded-md bg-[#CA2A30] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-[#ad2028] disabled:opacity-50"
               >
-                Download JSON Backup & Reset
+                {busy ? 'Resetting…' : 'Download JSON Backup & Reset'}
               </button>
               <button
                 type="button"
-                onClick={() => onDiscardAndReset(true)}
-                  className="w-full rounded-md bg-[#CA2A30] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-[#ad2028]"
+                disabled={busy}
+                onClick={() => void triggerAction(() => onDiscardAndReset(true))}
+                className="w-full rounded-md bg-[#CA2A30] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-[#ad2028] disabled:opacity-50"
               >
-                Discard & Reselect Players
+                {busy ? 'Resetting…' : 'Discard & Reselect Players'}
               </button>
             </div>
           </>
@@ -162,20 +198,23 @@ export default function TournamentLifecycleModal({
             <p className="mt-3 text-sm leading-relaxed text-[#c7dce9]">
               No scores have been entered yet. You can return to squad selection and redraw groups safely.
             </p>
+            {error && <p role="alert" className="mt-3 text-xs font-semibold text-[#E977F5]">{error}</p>}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white"
+                disabled={busy}
+                onClick={handleClose}
+                className="rounded-md border border-[#557890] bg-[#0d2c4c] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#c7dce9] hover:border-[#3DE0FC] hover:text-white disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => onDiscardAndReset(false)}
-                className="home-primary rounded-md px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em]"
+                disabled={busy}
+                onClick={() => void triggerAction(() => onDiscardAndReset(false))}
+                className="home-primary rounded-md px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em] disabled:opacity-50"
               >
-                Reselect Players ↗
+                {busy ? 'Resetting…' : 'Reselect Players ↗'}
               </button>
             </div>
           </>

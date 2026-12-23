@@ -89,7 +89,13 @@ export async function POST(request: NextRequest) {
     const removed = await fetch(`${url}/rest/v1/tournaments?id=eq.${encodeURIComponent(body.id)}&version=eq.${body.version}`, { method: 'DELETE', headers, cache: 'no-store' });
     if (!removed.ok) return response('Could not reset the live tournament.', 502);
     const rows = await removed.json() as unknown[];
-    return rows.length ? Response.json({ reset: true }) : response('The tournament changed on another device. Refresh before resetting.', 409);
+    if (rows.length) return Response.json({ reset: true });
+    // If no row exists at all (e.g. tournament never synced while offline), treat reset as succeeded.
+    const existing = await fetch(`${url}/rest/v1/tournaments?select=version&id=eq.${encodeURIComponent(body.id)}`, { headers, cache: 'no-store' });
+    if (!existing.ok) return response('Could not verify the live tournament state.', 502);
+    const found = await existing.json() as Array<{ version?: number }>;
+    if (!found.length) return Response.json({ reset: true });
+    return response('The tournament changed on another device. Refresh before resetting.', 409);
   }
   if (!body.state || !validTournamentState(body.state, body.season)) return response('Invalid tournament state.', 400);
   const update = await fetch(`${url}/rest/v1/tournaments?id=eq.${encodeURIComponent(body.id)}&version=eq.${body.version}`, {

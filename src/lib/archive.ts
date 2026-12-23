@@ -28,8 +28,11 @@ export function loadArchivedSeasons(): ArchivedSeason[] {
 /** Loads shared completed seasons from Supabase and merges older browser archives. */
 export async function loadAvailableArchivedSeasons(): Promise<ArchivedSeason[]> {
   const local = loadArchivedSeasons();
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return local;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3000);
   try {
-    const response = await fetch('/api/archive', { cache: 'no-store' });
+    const response = await fetch('/api/archive', { cache: 'no-store', signal: controller.signal });
     if (!response.ok) return local;
     const payload = await response.json() as { seasons?: Array<{ season: number; state: TournamentState }> };
     const shared = (payload.seasons ?? []).flatMap(({ season, state }) => {
@@ -42,6 +45,8 @@ export async function loadAvailableArchivedSeasons(): Promise<ArchivedSeason[]> 
     return [...bySeason.values()].sort((a, b) => a.season - b.season);
   } catch {
     return local;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

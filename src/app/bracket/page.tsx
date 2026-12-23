@@ -32,6 +32,7 @@ export default function BracketPage() {
     updateKnockoutMatch,
     resetKnockoutMatch,
     reset,
+    startNextSeason,
     restoreDiscardedBackup,
     lockAndArchiveSeason,
     markDrawCeremonyCompleted,
@@ -333,10 +334,21 @@ export default function BracketPage() {
           lockAndArchiveSeason();
           setLifecycleOpen(false);
         }}
-        onDiscardAndReset={(saveBackup) => {
-          void reset(saveBackup).then((didReset) => {
-            if (didReset) setLifecycleOpen(false);
-          });
+        onDiscardAndReset={async (saveBackup) => {
+          const result = await reset(saveBackup);
+          if (result.ok) {
+            setLifecycleOpen(false);
+            return null;
+          }
+          return result.error ?? 'Could not reset tournament.';
+        }}
+        onStartNextSeason={async () => {
+          const result = await startNextSeason();
+          if (result.ok) {
+            setLifecycleOpen(false);
+            return null;
+          }
+          return result.error ?? 'Could not start the next season.';
         }}
       />
     </div>

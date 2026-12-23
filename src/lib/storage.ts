@@ -50,9 +50,12 @@ export function createStateFromSelection(
 /**
  * Returns an unconfigured (empty) initial state — shown before player selection.
  */
-export function createInitialState(): TournamentState {
+export function createInitialState(seasonNumber?: number): TournamentState {
   return {
-    config: { selectedPlayerIds: [] },
+    config: {
+      selectedPlayerIds: [],
+      ...(typeof seasonNumber === 'number' ? { season: seasonNumber } : {}),
+    },
     players: [],
     groupMatches: [],
     knockoutMatches: [],
@@ -117,12 +120,12 @@ export function clearDiscardedBackup(): void {
   }
 }
 
-export function resetState(backupState?: TournamentState): TournamentState {
+export function resetState(backupState?: TournamentState, seasonNumber?: number): TournamentState {
   if (typeof window !== 'undefined') {
     if (backupState && backupState.players.length > 0) {
       saveDiscardedBackup(backupState);
     }
     localStorage.removeItem(STORAGE_KEY);
   }
-  return createInitialState();
+  return createInitialState(seasonNumber);
 }
