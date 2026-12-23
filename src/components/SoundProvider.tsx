@@ -151,6 +151,21 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     [muted, ensureSfxLoaded]
   );
 
+  const retireMusic = useCallback((old: Howl) => {
+    old.off('unlock');
+    old.off('playerror');
+    if (!old.playing()) {
+      old.stop();
+      old.unload();
+      return;
+    }
+    old.fade(old.volume(), 0, 800);
+    old.once('fade', () => {
+      old.stop();
+      old.unload();
+    });
+  }, []);
+
   const playMusic = useCallback((track: MusicTrack) => {
     if (Howler.ctx && Howler.ctx.state === 'suspended') {
       Howler.ctx.resume();
@@ -159,11 +174,9 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     // Already playing or loading this track — don't restart
     if (currentTrackRef.current === track) return;
 
-    // Fade out existing music
+    // Stop/fade out existing music and cancel any pending autoplay unlock
     if (musicRef.current) {
-      const old = musicRef.current;
-      old.fade(old.volume(), 0, 800);
-      old.once('fade', () => old.stop());
+      retireMusic(musicRef.current);
     }
 
     const srcMap: Record<MusicTrack, string> = {
@@ -173,6 +186,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     };
 
     const isLoop = track !== 'champion';
+    const targetVolume = track === 'champion' ? 0.85 : 0.35;
 
     const howl = new Howl({
       src: [srcMap[track]],
@@ -180,27 +194,34 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       loop: isLoop,
       volume: 0,
       autoplay: true,
+      onplay: () => {
+        if (musicRef.current !== howl) {
+          howl.stop();
+          howl.unload();
+          return;
+        }
+        howl.fade(0, targetVolume, 1200);
+      },
       onplayerror: () => {
         howl.once('unlock', () => {
-          howl.play();
+          if (musicRef.current === howl) {
+            howl.play();
+          }
         });
       },
     });
 
-    howl.fade(0, track === 'champion' ? 0.85 : 0.35, 1200);
     musicRef.current = howl;
     currentTrackRef.current = track;
-  }, []);
+  }, [retireMusic]);
 
   const stopMusic = useCallback(() => {
     if (musicRef.current) {
-      const old = musicRef.current;
-      old.fade(old.volume(), 0, 800);
-      old.once('fade', () => old.stop());
+      retireMusic(musicRef.current);
       musicRef.current = null;
       currentTrackRef.current = null;
     }
-  }, []);
+  }, [retireMusic]);
 
   return (
     <SoundContext.Provider value={{ muted, toggleMute, playSound, playMusic, stopMusic }}>
